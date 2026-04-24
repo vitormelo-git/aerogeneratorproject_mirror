@@ -17,7 +17,7 @@
 #define SERVO_MIN_PULSEWIDTH  200  
 #define SERVO_MAX_PULSEWIDTH  1024 
 
-static int ultimo_angulo_alvo=0;
+static int ultimo_angulo_alvo=45;
 
 long map(long x, long in_min, long in_max, long out_min, long out_max) {
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
