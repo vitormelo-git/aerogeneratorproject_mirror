@@ -1,0 +1,13 @@
+# Pastas do PlatformIO e Build
+.pio/
+build/
+.vscode/
+
+# Arquivos de configuração da placa (gerados automaticamente)
+sdkconfig
+sdkconfig.*
+
+# Binários e arquivos temporários
+*.bin
+*.elf
+*.map
