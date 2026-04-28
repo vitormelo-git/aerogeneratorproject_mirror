@@ -1,5 +1,5 @@
-#ifndef SENSOR_ANGULO.H
-#define SENSOR_ANGULO.H
+#ifndef sensor_angulo.h
+#define sensor_angulo.h
 
 #define SENSOR_TORRE 0
 #define SENSOR_BIRUTA 1
