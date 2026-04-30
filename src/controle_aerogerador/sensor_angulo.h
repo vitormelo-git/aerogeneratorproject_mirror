@@ -5,7 +5,7 @@
 #define SENSOR_BIRUTA 1
 
 void iniciar_sensor_angulo(void);
-void controle_alinhamento(float *angulo_torre, float *angulo_biruta);
+bool controle_alinhamento(float *angulo_torre, float *angulo_biruta);
 void iniciar_controle_motor(void);
 
 #endif

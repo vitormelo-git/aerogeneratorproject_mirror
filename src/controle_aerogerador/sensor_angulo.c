@@ -90,58 +90,65 @@ static float leitura_individual(i2c_port_t porta_i2c) {
 
 
 
-void controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
+bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     
-    // 1. Lê os sensores
     *angulo_torre = leitura_individual(I2C_NUM_0);
     *angulo_biruta = leitura_individual(I2C_NUM_1);
 
-    // Proteção: Se algum sensor falhar (retornar -1), cancela o movimento
+    // Proteção: Se falhar, assume falso para segurança
     if (*angulo_torre < 0 || *angulo_biruta < 0) {
-        return; 
+        return false; 
     }
-
-    // 2. Tira os valores de dentro dos ponteiros para fazer as contas
+    
     float val_torre = *angulo_torre;
     float val_biruta = *angulo_biruta;
-
-    // 3. Calcula a diferença
     float diferenca = val_biruta - val_torre;
 
     // --- A MÁGICA DO CAMINHO MAIS CURTO ---
-    // Se a diferença for maior que 180, é mais rápido girar para o outro lado
     if (diferenca > 180.0) {
         diferenca -= 360.0;
     } else if (diferenca < -180.0) {
         diferenca += 360.0;
     }
+   
+    // --- LÓGICA DE INVERSÃO E SINALIZADOR ---
+    bool modo_invertido = false; // Começa assumindo que está de frente
 
-    // --- ZONA MORTA (TOLERÂNCIA) ---
-    // Se a diferença for menor que 3 graus, não faz nada (evita tremedeira)
-    if (diferenca > -3.0 && diferenca < 3.0) {
-        return; 
+    if (diferenca > 135.0) {  
+        diferenca = diferenca - 180.0;
+        modo_invertido = true; // Avisa que virou de costas!
+    } else if (diferenca < -135.0) {
+        diferenca = diferenca + 180.0;
+        modo_invertido = true; // Avisa que virou de costas!
     }
 
-    // 4. Prepara para o Motor de Passo (Converte float para int)
+    // --- ZONA MORTA ---
+    if (diferenca > -3.0 && diferenca < 3.0) {
+        // Se já está alinhado, só devolve o estado atual (frente ou costas)
+        return modo_invertido; 
+    }
+
+    // --- MOVIMENTO DO MOTOR ---
     int diferenca_graus = (int)diferenca;
 
     if (diferenca_graus > 0) {
-        gpio_set_level(PINO_DIR, 1); // Gira para a direita
+        gpio_set_level(PINO_DIR, 1); 
     } else {
-        gpio_set_level(PINO_DIR, 0); // Gira para a esquerda
-        diferenca_graus = -diferenca_graus; // Transforma em positivo para o For
+        gpio_set_level(PINO_DIR, 0); 
+        diferenca_graus = -diferenca_graus; 
     }
 
-    // 5. Calcula os passos e gira
     int passos = (diferenca_graus * PASSOS_POR_VOLTA) / 360;
 
     for(int i = 0; i < passos; i++) {
         gpio_set_level(PINO_STEP, 1);
         esp_rom_delay_us(DELAY_PASSOS_US);
-
         gpio_set_level(PINO_STEP, 0);
         esp_rom_delay_us(DELAY_PASSOS_US);
     }
     
-    printf("Torre alinhou com o vento! (Moveu %d graus)\n", (int)diferenca);
+    printf("Torre ajustada! Moveu: %d graus | Modo Invertido: %s\n", (int)diferenca, modo_invertido ? "SIM" : "NAO");
+
+    // Retorna a resposta final para o main
+    return modo_invertido;
 }

@@ -19,19 +19,18 @@ void app_main(void){
 
     float angulo_torre = 0.0;
     float angulo_biruta = 0.0;
+    bool estado_invertido = false;
 
 
     while(1){
         
-        processador_controle_pa();
+        processador_controle_pa(estado_invertido);
         controle_alinhamento(&angulo_torre, &angulo_biruta);
+        int angulo_pa = obter_angulo_atual_pa();
 
         vTaskDelay(pdMS_TO_TICKS(10));
 
     }
-
-
-
 
 }
 
