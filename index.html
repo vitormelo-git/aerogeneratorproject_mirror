@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+   <head>
+      <meta charset="UTF-8">
+      <title>Controlador do aerogerador</title>            <!--a tag title define o título da página. Ela não aparece na página em si, mas podemos observar o nome na aba da página-->
+      <meta name="description" content="Página de controle de parâmetros do aerogerador">  <!--Aqui, inserimos um metadado de descrição da página-->
+   </head>
+   <body>
+      <header>
+         <h1>Página de controle do aerogerador</h1>
+      </header>
+
+      <main>
+         <section> <!-- Seção de introdução dos parâmetros de controle-->
+            <h4>Nomenclaturas de análise</h4>
+
+            <p>Esta página é dedicada a monitorar e controlar os parâmatros de operação do aerogerador em laboratório. <br> 
+            Para melhor compreender esses parâmetros, abaixo estão descritas as definições de cada parâmetro em obervação:</p>
+         
+            <ol>
+               
+               <li> <b>Ângulo relativo (&theta;):</b> se refere ao ângulo do vento em relação ao eixo do aerogerador.</li>
+               <li> <b>Ânfulo do gerador (&alpha;):</b> se refere ao ângulo do gerador em função de sua estação terrena.</li>
+               <li> <b>Ângulo do vento (&beta;): </b>se refere ao direcionamento do vento em função da estação terrena (orientação cardial). </li>
+               <li> <b>Ângulo das hélices (&gamma;): </b>se refere aos ângulos das hélices do aerogerador para controle de velocidade e eficiência.</li>
+               <li> <b>Potência imediata (p(t)): </b>potência energética gerada pela estação em tempo real.</li>
+               
+            </ol>
+            <p>Para tal, considere que a estação está voltada para e norte e o tem como referência para cada um dos ângulos.</p>
+         </section>
+         <section>
+            <h4>Seção de controle manual</h4>
+            <p>A fim de controlar os parâmetros de forma manual, abaixo estão campos de inserção de parâmetros para mainipulação do aerogerador: </p>
+            <label for="angulo_do_gerador"><b>Ângulo do gerador (&alpha;): </b></label><input type="number" id="angulo_do_gerador" placeholder="Insira um ângulo em °"> <br>
+            <label for="angulo_da_helice"><b>Ângulo da helice (&gamma;): </b></label><input type="number" id="angulo_da_helice" placeholder="Insira um ângulo em °">
+         </section>
+      </main>
+
+      <footer>
+
+      </footer>
+   </body>
+ 
+</html>
