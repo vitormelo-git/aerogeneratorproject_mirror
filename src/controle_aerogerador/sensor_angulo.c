@@ -88,7 +88,7 @@ static float leitura_individual(i2c_port_t porta_i2c) {
 }
 
 
-
+static float theta_relativo = 0.0;
 
 bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     
@@ -110,6 +110,8 @@ bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     } else if (diferenca < -180.0) {
         diferenca += 360.0;
     }
+
+    theta_relativo = diferenca;
    
     // --- LÓGICA DE INVERSÃO E SINALIZADOR ---
     bool modo_invertido = false; // Começa assumindo que está de frente
@@ -152,3 +154,5 @@ bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     // Retorna a resposta final para o main
     return modo_invertido;
 }
+
+float obter_theta_relativo(void) { return theta_relativo; }
