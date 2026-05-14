@@ -16,4 +16,8 @@ void mqtt_app_init(void);
 //Função auxiliar para publicar a mensagem com o contador
 void mqtt_publish_message(int contador);
 
+void iniciar_rede_mqtt(void);
+
+void publicar_telemetria_mqtt(const char* mensagem_json);
+
 #endif 

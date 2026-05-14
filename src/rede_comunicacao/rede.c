@@ -92,9 +92,9 @@ void wifi_init_sta(void) {
     esp_wifi_start();
 }
 
-//main
-void app_main(void) {
-    //Inicializaçõa da flash
+
+void iniciar_rede_mqtt(void) {
+    // Inicialização da flash (Necessário para o Wi-Fi salvar a senha)
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
       ESP_ERROR_CHECK(nvs_flash_erase());
@@ -102,35 +102,24 @@ void app_main(void) {
     }
     ESP_ERROR_CHECK(ret);
 
-    //Inicializa o Wi-Fi
-    ESP_LOGI(TAG, "Iniciando Wi-Fi...");
+    // Inicializa o Wi-Fi
+    ESP_LOGI(TAG, "Iniciando processo de Wi-Fi...");
     wifi_init_sta();
 
-    //Configura o Cliente MQTT
+    // Configura o Cliente MQTT (O wifi_event_handler vai dar o "start" nele quando a internet chegar)
     esp_mqtt_client_config_t mqtt_cfg = {
         .broker.address.uri = BROKER_URI,
     };
     mqtt_client = esp_mqtt_client_init(&mqtt_cfg);
     esp_mqtt_client_register_event(mqtt_client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
+}
 
-    //Loop de Publicação contínua
-    char payload[50];
-    int contador = 0;
-
-    while (1) {
-        //Atraso de 5 segundos (o FreeRTOS libera o processador nesse tempo)
-        vTaskDelay(5000 / portTICK_PERIOD_MS); 
-
-        //Publica apenas se o Wi-Fi e o MQTT já estiverem prontos
-        if (mqtt_client != NULL) {
-            sprintf(payload, "Olá do ESP-IDF! Mensagem: %d", contador++);
-            
-            //Publica a mensagem (QoS 0)
-            int msg_id = esp_mqtt_client_publish(mqtt_client, TOPIC_PUB, payload, 0, 0, 0);
-            if (msg_id != -1) {
-                ESP_LOGI(TAG, "Mensagem publicada: %s", payload);
-            }
+void publicar_telemetria_mqtt(const char* mensagem_json) {
+    if (mqtt_client != NULL) {
+        int msg_id = esp_mqtt_client_publish(mqtt_client, TOPIC_PUB, mensagem_json, 0, 0, 0);
+        if (msg_id != -1) {
+            // Comentado para o seu terminal não virar uma bagunça de logs a cada segundo
+            // ESP_LOGI(TAG, "Publicado no broker com sucesso"); 
         }
     }
 }
-
