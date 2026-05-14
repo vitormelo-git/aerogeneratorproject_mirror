@@ -1,19 +1,9 @@
 #ifndef REDE_H
 #define REDE_H
 
-// Configurações
+#include <stdbool.h>
+void iniciar_rede(void);
+//Envia o pacote de dados do aerogerador para o Broker
+void enviar_dados_mqtt(float alpha, float beta, float theta, int gamma, float pt, bool invertido);
 
-#define WIFI_SSID      "NOME_DA_SUA_REDE_WIFI"
-#define WIFI_PASS      "SENHA_DA_SUA_REDE_WIFI"
-#define BROKER_URI     "mqtt://broker.hivemq.com"
-#define TOPIC_PUB      "esp32/teste/enviar"
-#define TOPIC_SUB      "esp32/teste/receber"
-
-//Inicializa o Wi-Fi no modo Station
-void wifi_init_sta(void);
-//Configura o cliente MQTT e registra os eventos
-void mqtt_app_init(void);
-//Função auxiliar para publicar a mensagem com o contador
-void mqtt_publish_message(int contador);
-
-#endif 
+#endif
