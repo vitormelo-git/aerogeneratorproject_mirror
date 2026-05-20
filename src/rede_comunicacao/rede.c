@@ -13,8 +13,8 @@
 #include "mqtt_client.h"
 #include "rede.h" 
 
-#define WIFI_SSID      "NOME_DA_SUA_REDE_WIFI"
-#define WIFI_PASS      "SENHA_DA_SUA_REDE_WIFI"
+#define WIFI_SSID      "JOHNFULL"
+#define WIFI_PASS      "macarrao"
 #define BROKER_URI     "mqtt://broker.hivemq.com"
 #define TOPIC_PUB      "esp32/teste/enviar"
 #define TOPIC_SUB      "esp32/teste/receber"

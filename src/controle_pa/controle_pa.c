@@ -7,7 +7,7 @@
 #include "controle_pa.h"
 
 #define POTENCIOMETRO_CANAL   ADC1_CHANNEL_6  
-#define PINO_SERVO            25
+#define PINO_SERVO            13
 #define LEDC_TIMER            LEDC_TIMER_0
 #define LEDC_MODE             LEDC_LOW_SPEED_MODE
 #define LEDC_CHANNEL          LEDC_CHANNEL_0
@@ -27,7 +27,7 @@ long map(long x, long in_min, long in_max, long out_min, long out_max) {
 
 void iniciar_controle_pa(void) {
     adc1_config_width(ADC_WIDTH_BIT_12);
-    adc1_config_channel_atten(POTENCIOMETRO_CANAL, ADC_ATTEN_DB_11);
+    adc1_config_channel_atten(POTENCIOMETRO_CANAL, ADC_ATTEN_DB_12);
 
     ledc_timer_config_t ledc_timer = {
         .speed_mode       = LEDC_MODE,
