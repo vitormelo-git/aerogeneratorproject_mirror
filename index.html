@@ -1,44 +1,211 @@
 <!DOCTYPE html>
-<html>
-   <head>
-      <meta charset="UTF-8">
-      <title>Controlador do aerogerador</title>            <!--a tag title define o título da página. Ela não aparece na página em si, mas podemos observar o nome na aba da página-->
-      <meta name="description" content="Página de controle de parâmetros do aerogerador">  <!--Aqui, inserimos um metadado de descrição da página-->
-   </head>
-   <body>
-      <header>
-         <h1>Página de controle do aerogerador</h1>
-      </header>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Controlador do aerogerador</title>
+    <meta name="description" content="Página de controle de parâmetros do aerogerador">
 
-      <main>
-         <section> <!-- Seção de introdução dos parâmetros de controle-->
-            <h4>Nomenclaturas de análise</h4>
+    <!-- ligação com CSS -->
+    <link rel="stylesheet" href="ANGLE_CSS.css">
+</head>
 
-            <p>Esta página é dedicada a monitorar e controlar os parâmatros de operação do aerogerador em laboratório. <br> 
-            Para melhor compreender esses parâmetros, abaixo estão descritas as definições de cada parâmetro em obervação:</p>
-         
+<body>
+
+    <header>
+        <div class="titulo-header">
+            <h1>Página de controle do aerogerador</h1>
+        </div>
+
+        <div class="logo-header">
+            <img src="ANGLE.svg" alt="Ícone do aerogerador">
+        </div>
+    </header>
+
+    <main>
+
+        <!-- Introdução -->
+        <section>
+
+            <h4 class="titulo-secao">
+                Nomenclaturas de análise
+            </h4>
+
+            <p>
+                Esta página é dedicada a monitorar e controlar os parâmetros de operação do aerogerador em laboratório.
+                <br>
+                Para melhor compreender esses parâmetros, abaixo estão descritas as definições de cada parâmetro em observação:
+            </p>
+
             <ol>
-               
-               <li> <b>Ângulo relativo (&theta;):</b> se refere ao ângulo do vento em relação ao eixo do aerogerador.</li>
-               <li> <b>Ânfulo do gerador (&alpha;):</b> se refere ao ângulo do gerador em função de sua estação terrena.</li>
-               <li> <b>Ângulo do vento (&beta;): </b>se refere ao direcionamento do vento em função da estação terrena (orientação cardial). </li>
-               <li> <b>Ângulo das hélices (&gamma;): </b>se refere aos ângulos das hélices do aerogerador para controle de velocidade e eficiência.</li>
-               <li> <b>Potência imediata (p(t)): </b>potência energética gerada pela estação em tempo real.</li>
-               
+                <li>
+                    <b>Ângulo relativo (&theta;):</b>
+                    refere-se ao ângulo do vento em relação ao eixo do aerogerador.
+                </li>
+
+                <li>
+                    <b>Ângulo do gerador (&alpha;):</b>
+                    refere-se ao ângulo do gerador em função de sua estação terrena.
+                </li>
+
+                <li>
+                    <b>Ângulo do vento (&beta;):</b>
+                    refere-se ao direcionamento do vento em função da estação terrena.
+                </li>
+
+                <li>
+                    <b>Ângulo das hélices (&gamma;):</b>
+                    refere-se aos ângulos das hélices do aerogerador para controle de velocidade e eficiência.
+                </li>
+
+                <li>
+                    <b>Potência imediata (p(t)):</b>
+                    potência energética gerada pela estação em tempo real.
+                </li>
             </ol>
-            <p>Para tal, considere que a estação está voltada para e norte e o tem como referência para cada um dos ângulos.</p>
-         </section>
-         <section>
-            <h4>Seção de controle manual</h4>
-            <p>A fim de controlar os parâmetros de forma manual, abaixo estão campos de inserção de parâmetros para mainipulação do aerogerador: </p>
-            <label for="angulo_do_gerador"><b>Ângulo do gerador (&alpha;): </b></label><input type="number" id="angulo_do_gerador" placeholder="Insira um ângulo em °"> <br>
-            <label for="angulo_da_helice"><b>Ângulo da helice (&gamma;): </b></label><input type="number" id="angulo_da_helice" placeholder="Insira um ângulo em °">
-         </section>
-      </main>
 
-      <footer>
+            <p>
+                Para tal, considere que a estação está voltada para o norte,
+                que serve como referência para cada um dos ângulos.
+            </p>
 
-      </footer>
-   </body>
- 
+        </section>
+
+
+        <!-- Controle manual -->
+        <section>
+
+            <h4 class="titulo-secao">
+                Seção de controle manual
+            </h4>
+
+            <p>
+                A fim de controlar os parâmetros de forma manual,
+                abaixo estão campos de inserção de parâmetros para manipulação do aerogerador:
+            </p>
+
+            <label for="angulo_do_gerador">
+                <b>Ângulo do gerador (&alpha;):</b>
+            </label>
+
+            <input
+                type="number"
+                id="angulo_do_gerador"
+                placeholder="Insira um ângulo em °"
+            >
+
+            <br><br>
+
+            <label for="angulo_da_helice">
+                <b>Ângulo da hélice (&gamma;):</b>
+            </label>
+
+            <input
+                type="number"
+                id="angulo_da_helice"
+                placeholder="Insira um ângulo em °"
+            >
+
+            <br><br>
+
+            <button onclick="enviarDados()">
+                Enviar parâmetros para o aerogerador
+            </button>
+
+        </section>
+        <!-- Monitoramento em tempo real -->
+<section>
+
+    <h4 class="titulo-secao">
+        Monitoramento em tempo real
+    </h4>
+
+    <p>
+        Os valores abaixo são recebidos automaticamente da ESP32
+        conforme o aerogerador opera.
+    </p>
+
+    <div class="painel-dados">
+
+        <p>
+            <b>Ângulo relativo (&theta;):</b>
+            <span id="valor_theta">--</span> °
+        </p>
+
+        <p>
+            <b>Ângulo do gerador (&alpha;):</b>
+            <span id="valor_alpha">--</span> °
+        </p>
+
+        <p>
+            <b>Ângulo do vento (&beta;):</b>
+            <span id="valor_beta">--</span> °
+        </p>
+
+        <p>
+            <b>Ângulo da hélice (&gamma;):</b>
+            <span id="valor_gamma">--</span> °
+        </p>
+
+        <p>
+            <b>Potência imediata (p(t)):</b>
+            <span id="valor_potencia">--</span> W
+        </p>
+
+    </div>
+
+</section>
+
+    </main>
+
+    <footer>
+    </footer>
+
+
+    <!-- MQTT -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <script>
+        const client = mqtt.connect(
+            'wss://broker.hivemq.com:8884/mqtt'
+        );
+
+        client.on('connect', function () {
+
+    console.log("Conectado ao broker MQTT.");
+
+    client.subscribe(
+        "aerogerador/telemetria"
+    );
+
+});
+
+        function enviarDados() {
+
+            let anguloGerador =
+                document.getElementById(
+                    "angulo_do_gerador"
+                ).value;
+
+            let anguloHelice =
+                document.getElementById(
+                    "angulo_da_helice"
+                ).value;
+
+            let dados = JSON.stringify({
+                gerador: anguloGerador,
+                helice: anguloHelice
+            });
+
+            client.publish(
+                "aerogerador/comandos",
+                dados
+            );
+
+            alert(
+                "Parâmetros enviados com sucesso para a ESP32!"
+            );
+        }
+    </script>
+
+</body>
 </html>
