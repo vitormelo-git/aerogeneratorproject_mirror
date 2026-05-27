@@ -1,54 +1,71 @@
 #include <stdio.h>
+#include <stdbool.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "controle_aerogerador/sensor_angulo.h"
-#include "controle_pa/controle_pa.h"
-#include "rede_comunicacao/rede.h"
+#include "controle_pa/controle_pa.h"          
+#include "rede_comunicacao/rede.h"            
 
-static const char *TAG1 = "Inclinacao da Pá:";
+static const char *TAG1 = "Inclinacao da Pa:";
 static const char *TAG2 = "Direcao do aerogerador:";
+
+// Variáveis globais vindas do módulo MQTT (rede.c)
+float comando_angulo_gerador = 0.0;
+float comando_angulo_helice = 0.0;
+bool novo_comando_recebido = false;
+bool modo_manual = false; 
 
 void app_main(void){
     ESP_LOGI(TAG1 ,"Iniciando sistema de inclinacao da pá...");
     ESP_LOGI(TAG2 ,"Iniciando sistema de direcionamento do aerogerador...");
     
-    // Inicialização do Hardware
     iniciar_controle_motor();
     iniciar_sensor_angulo();
     iniciar_controle_pa();
-
-    iniciar_rede(); //Inicialização da Rede
+    iniciar_rede(); 
 
     float angulo_torre = 0.0;
     float angulo_biruta = 0.0;
     bool estado_invertido = false;
 
-    //Controle de tempo para envio MQTT
     TickType_t ultimo_envio_mqtt = xTaskGetTickCount();
-    const TickType_t intervalo_mqtt = pdMS_TO_TICKS(5000); //5 segundos
+    const TickType_t intervalo_mqtt = pdMS_TO_TICKS(10000); 
 
     while(1){
         
-        //Atualiza a posição da torre e pega o estado (frente/costas)
-        estado_invertido = controle_alinhamento(&angulo_torre, &angulo_biruta);
-        
-        //Ajusta a pá baseada no vento e se a torre virou de costas
-        processar_controle_pa(estado_invertido);
-        //Coleta dados
+        if (modo_manual) {
+            // == MODO MANUAL ==
+            if (novo_comando_recebido) {
+                novo_comando_recebido = false; 
+                ESP_LOGW("MAIN", "EXECUTANDO ORDEM REMOTA MANUAL!");
+                
+                mover_torre_manual(comando_angulo_gerador);
+                mover_pa_manual((int)comando_angulo_helice);
+            }
+            
+            angulo_torre = obter_angulo_torre_atual();
+            angulo_biruta = obter_angulo_biruta_atual();
+            estado_invertido = false; 
+            
+        } else {
+            // == MODO AUTOMÁTICO ==
+            estado_invertido = controle_alinhamento(&angulo_torre, &angulo_biruta);
+            processar_controle_pa(estado_invertido);
+        }
+
+        // == TELEMETRIA ==
         float alpha = angulo_torre;
         float beta  = angulo_biruta;
-        float theta = obter_theta_relativo();
+        float theta = obter_theta_relativo(); 
         int   gamma = obter_angulo_atual_pa();
         float pt    = obter_potencia();
 
-        //Envia os dados para a nuvem apenas se já passou o tempo estipulado
         if ((xTaskGetTickCount() - ultimo_envio_mqtt) >= intervalo_mqtt) {
             enviar_dados_mqtt(alpha, beta, theta, gamma, pt, estado_invertido);
-            ultimo_envio_mqtt = xTaskGetTickCount(); //Reseta o cronômetro
+            ultimo_envio_mqtt = xTaskGetTickCount(); 
         }
 
-        //Delay vital de 10ms para evitar travamento
         vTaskDelay(pdMS_TO_TICKS(10));
     }
 }
