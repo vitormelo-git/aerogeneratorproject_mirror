@@ -21,7 +21,7 @@
 // =======================================================
 // MUDE ESTE NUMERO PARA IDENTIFICAR A PLACA FISICA
 // =======================================================
-#define ID_AEROGERADOR  "1" 
+#define ID_AEROGERADOR  "2" 
 
 // Constrói os tópicos dinamicamente durante a compilação
 #define TOPIC_PUB       "aerogerador/" ID_AEROGERADOR "/telemetria"

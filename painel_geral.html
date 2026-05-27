@@ -85,7 +85,11 @@
 
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script>
-        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+        // Gera uma string aleatória para garantir que o broker não confunda as páginas
+        const clientId = 'painel_geral_' + Math.random().toString(16).substr(2, 8);
+        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {
+            clientId: clientId
+            });
         const grid = document.getElementById('grid-frota');
         const msgVazio = document.getElementById('msg-vazio');
         

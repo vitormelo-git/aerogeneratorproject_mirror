@@ -148,16 +148,28 @@
             </div>
         </section>
     </main>
-
-    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script>
-        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
-        const TOPICO_TELEMETRIA = "aerogerador/telemetria";
-        const TOPICO_COMANDOS = "aerogerador/comandos";
+        // --- 1. CAPTURA O ID DA URL DINAMICAMENTE ---
+        const urlParams = new URLSearchParams(window.location.search);
+        // Se houver um id na URL (ex: ?id=1), usa ele. Se não houver, assume "1" como padrão.
+        const idAerogerador = urlParams.get('id') || "1"; 
+        console.log("[SISTEMA] Inicializando Painel para o Aerogerador ID:", idAerogerador);
+
+        // --- 2. CONFIGURAÇÃO DO CLIENTE MQTT COM ID ÚNICO ---
+        const clientId = 'painel_especifico_' + idAerogerador + '_' + Math.random().toString(16).substr(2, 8);
+        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { 
+            clientId: clientId
+        });
+
+        // --- 3. TÓPICOS CORRIGIDOS E DINÂMICOS COINCIDINDO COM O ESP32 ---
+        const TOPICO_TELEMETRIA = `aerogerador/${idAerogerador}/telemetria`;
+        const TOPICO_COMANDOS = `aerogerador/${idAerogerador}/comandos`;
+        
         let isManual = false; 
 
         client.on('connect', function () {
-            console.log("[MQTT] Conectado ao broker com sucesso!");
+            console.log(`[MQTT] Conectado ao broker! Escutando: ${TOPICO_TELEMETRIA}`);
             client.subscribe(TOPICO_TELEMETRIA);
         });
 
@@ -212,7 +224,7 @@
                 helice: Number(anguloHelice)
             });
             
-            console.log("[COMANDO ENVIADO]:", dados);
+            console.log(`[COMANDO ENVIADO para ${TOPICO_COMANDOS}]:`, dados);
             client.publish(TOPICO_COMANDOS, dados);
             alert("Parâmetros enviados com sucesso para a ESP32!");
         }
