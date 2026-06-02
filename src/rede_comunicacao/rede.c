@@ -13,6 +13,7 @@
 #include "esp_log.h"
 #include "mqtt_client.h"
 #include "rede.h" 
+#include "controle_aerogerador/sensor_angulo.h"
 
 #define WIFI_SSID       "AndroidAP6B06"
 #define WIFI_PASS       "qlwx2206"
@@ -58,14 +59,30 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                     
                     ESP_LOGI(TAG, "Mensagem RAW Recebida: %s", json_string);
 
-                    if (strstr(json_string, "\"modo_manual\":1") != NULL) {
+                    // ==========================================
+                    // 1. CHECA SE É COMANDO DE CALIBRAÇÃO
+                    // ==========================================
+                    if (strstr(json_string, "\"calibrar\":1") != NULL) {
+                        ESP_LOGW(TAG, ">>> COMANDO REMOTO: CALIBRANDO SENSORES ZERO <<<");
+                        calibrar_sensores();
+                    } 
+                    // ==========================================
+                    // 2. CHECA SE É MODO MANUAL
+                    // ==========================================
+                    else if (strstr(json_string, "\"modo_manual\":1") != NULL) {
                         modo_manual = true;
                         ESP_LOGW(TAG, ">>> MODO MANUAL ATIVADO <<<");
                     } 
+                    // ==========================================
+                    // 3. CHECA SE É MODO AUTOMÁTICO
+                    // ==========================================
                     else if (strstr(json_string, "\"modo_manual\":0") != NULL) {
                         modo_manual = false;
                         ESP_LOGI(TAG, ">>> MODO AUTOMATICO ATIVADO <<<");
                     }
+                    // ==========================================
+                    // 4. RECEBE OS ÂNGULOS (SE ESTIVER MANUAL)
+                    // ==========================================
                     else {
                         float g = 0.0, h = 0.0;
                         if (sscanf(json_string, "{\"gerador\":%f,\"helice\":%f}", &g, &h) == 2) {
@@ -74,15 +91,14 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                             novo_comando_recebido = true;
                             ESP_LOGW(TAG, "COMANDO ACEITO -> Gerador: %.2f | Helice: %.2f", g, h);
                         } else {
-                            ESP_LOGE(TAG, "Falha ao interpretar JSON dos angulos.");
+                            ESP_LOGE(TAG, "Falha ao interpretar JSON dos angulos ou comando invalido.");
                         }
                     }
                     free(json_string);
                 }
             }
             break;
-            
-        default:
+            default:
             break;
     }
 }

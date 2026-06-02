@@ -10,21 +10,25 @@
         .painel-dados { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .titulo-secao { border-bottom: 2px solid #333; padding-bottom: 5px; }
         
-        /* Estilos do Botão de Modo */
-        .btn-modo {
+        /* Estilos dos Botões */
+        .btn-modo, .btn-calibrar, .btn-enviar {
             padding: 10px 20px;
             font-size: 16px;
             font-weight: bold;
             color: white;
-            background-color: #4CAF50;
             border: none;
             border-radius: 5px;
             cursor: pointer;
             transition: 0.3s;
         }
-        .btn-modo.manual {
-            background-color: #ff9800;
-        }
+        .btn-modo { background-color: #4CAF50; }
+        .btn-modo.manual { background-color: #ff9800; }
+        .btn-enviar { background-color: #333; }
+        .btn-enviar:hover { background-color: #555; }
+        
+        /* Botão de Calibração (Azul) */
+        .btn-calibrar { background-color: #2196F3; margin-left: 10px; }
+        .btn-calibrar:hover { background-color: #0b7dda; }
 
         /* LAYOUT DO CABEÇALHO (HEADER) */
         header {
@@ -37,52 +41,18 @@
             border-bottom: 1px solid #ccc; 
         }
 
-        .header-left {
-            flex: 0 0 140px; 
-        }
+        .header-left { flex: 0 0 140px; }
+        .header-right { flex: 0 0 140px; display: flex; justify-content: flex-end; }
+        .header-right img { border-radius: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .titulo-header { flex: 1 1 auto; text-align: center; }
+        .titulo-header h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
 
-        .header-right {
-            flex: 0 0 140px; 
-            display: flex;
-            justify-content: flex-end; 
-        }
-
-        /* Borda arredondada e sombra na logo */
-        .header-right img {
-            border-radius: 20px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-
-        .titulo-header {
-            flex: 1 1 auto; 
-            text-align: center; 
-        }
-
-        .titulo-header h1 {
-            margin: 0;
-            font-size: 2rem;
-            line-height: 1.2;
-        }
-
-        /* Estilo do Botão Voltar */
         .btn-voltar {
-            text-decoration: none;
-            color: #333;
-            font-weight: bold;
-            font-size: 16px;
-            padding: 8px 15px;
-            border: 2px solid #333;
-            border-radius: 5px;
-            transition: 0.3s;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
+            text-decoration: none; color: #333; font-weight: bold; font-size: 16px;
+            padding: 8px 15px; border: 2px solid #333; border-radius: 5px;
+            transition: 0.3s; display: inline-flex; align-items: center; gap: 5px;
         }
-        
-        .btn-voltar:hover {
-            background-color: #333;
-            color: #fff;
-        }
+        .btn-voltar:hover { background-color: #333; color: #fff; }
     </style>
 </head>
 <body>
@@ -108,61 +78,64 @@
             <h4 class="titulo-secao">Nomenclaturas de análise</h4>
             <p>Esta página é dedicada a monitorar e controlar os parâmetros de operação do aerogerador em laboratório.</p>
             <ol>
-                <li><b>Ângulo relativo (&theta;):</b> vento em relação ao eixo do aerogerador.</li>
-                <li><b>Ângulo do gerador (&alpha;):</b> ângulo do gerador (Estação Terrena).</li>
-                <li><b>Ângulo do vento (&beta;):</b> direção do vento (Estação Terrena).</li>
-                <li><b>Ângulo das hélices (&gamma;):</b> ângulo das hélices (Passo/Pitch).</li>
+                <li><b>Ângulo relativo (θ):</b> vento em relação ao eixo do aerogerador.</li>
+                <li><b>Ângulo do gerador (α):</b> ângulo do gerador (Estação Terrena).</li>
+                <li><b>Ângulo do vento (β):</b> direção do vento (Estação Terrena).</li>
+                <li><b>Ângulo das hélices (γ):</b> ângulo das hélices (Passo/Pitch).</li>
                 <li><b>Potência imediata (p(t)):</b> potência gerada em tempo real.</li>
             </ol>
         </section>
 
         <section>
-            <h4 class="titulo-secao">Seção de controle manual</h4>
+            <h4 class="titulo-secao">Seção de controle</h4>
             
             <p><b>Modo de Operação Atual:</b></p>
             <button id="btn_modo" class="btn-modo" onclick="alternarModo()">
                 Automático (Ativo)
             </button>
+            
+            <button id="btn_calibrar" class="btn-calibrar" onclick="calibrarSensores()">
+                🎯 Definir Posição Atual como Zero (Calibrar)
+            </button>
             <br><br>
 
-            <label for="angulo_do_gerador"><b>Ângulo do gerador (&alpha;):</b></label>
+            <label for="angulo_do_gerador"><b>Ângulo do gerador (α):</b></label>
             <input type="number" id="angulo_do_gerador" placeholder="Insira um ângulo em °">
             <br><br>
 
-            <label for="angulo_da_helice"><b>Ângulo da hélice (&gamma;):</b></label>
+            <label for="angulo_da_helice"><b>Ângulo da hélice (γ):</b></label>
             <input type="number" id="angulo_da_helice" placeholder="Insira um ângulo em °">
             <br><br>
 
-            <button onclick="enviarDados()">Enviar parâmetros para o aerogerador</button>
+            <button class="btn-enviar" onclick="enviarDados()">Enviar parâmetros para o aerogerador</button>
         </section>
 
         <section>
             <h4 class="titulo-secao">Monitoramento em tempo real</h4>
             <div class="painel-dados">
-                <p><b>Ângulo relativo (&theta;):</b> <span id="valor_theta">--</span> °</p>
-                <p><b>Ângulo do gerador (&alpha;):</b> <span id="valor_alpha">--</span> °</p>
-                <p><b>Ângulo do vento (&beta;):</b> <span id="valor_beta">--</span> °</p>
-                <p><b>Ângulo da hélice (&gamma;):</b> <span id="valor_gamma">--</span> °</p>
+                <p><b>Ângulo relativo (θ):</b> <span id="valor_theta">--</span> °</p>
+                <p><b>Ângulo do gerador (α):</b> <span id="valor_alpha">--</span> °</p>
+                <p><b>Ângulo do vento (β):</b> <span id="valor_beta">--</span> °</p>
+                <p><b>Ângulo da hélice (γ):</b> <span id="valor_gamma">--</span> °</p>
                 <p><b>Potência imediata (p(t)):</b> <span id="valor_potencia">--</span> W</p>
                 <p><b>Estado:</b> <span id="valor_invertido">--</span></p>
             </div>
         </section>
     </main>
-<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script>
-        // --- 1. CAPTURA O ID DA URL DINAMICAMENTE ---
+        // Captura o ID da URL dinamicamente
         const urlParams = new URLSearchParams(window.location.search);
-        // Se houver um id na URL (ex: ?id=1), usa ele. Se não houver, assume "1" como padrão.
         const idAerogerador = urlParams.get('id') || "1"; 
         console.log("[SISTEMA] Inicializando Painel para o Aerogerador ID:", idAerogerador);
 
-        // --- 2. CONFIGURAÇÃO DO CLIENTE MQTT COM ID ÚNICO ---
+        // Configuração do cliente MQTT com ID único
         const clientId = 'painel_especifico_' + idAerogerador + '_' + Math.random().toString(16).substr(2, 8);
         const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { 
             clientId: clientId
         });
 
-        // --- 3. TÓPICOS CORRIGIDOS E DINÂMICOS COINCIDINDO COM O ESP32 ---
         const TOPICO_TELEMETRIA = `aerogerador/${idAerogerador}/telemetria`;
         const TOPICO_COMANDOS = `aerogerador/${idAerogerador}/comandos`;
         
@@ -204,6 +177,19 @@
                 console.log("[MODO] Alterado para: AUTOMATICO");
             }
             client.publish(TOPICO_COMANDOS, JSON.stringify({ modo_manual: isManual ? 1 : 0 }));
+        }
+
+        // --- NOVA FUNÇÃO DE CALIBRAÇÃO ---
+        function calibrarSensores() {
+            // Pede confirmação para evitar cliques acidentais
+            const confirmacao = confirm("Atenção: Você tem certeza que deseja definir a posição ATUAL da torre e da biruta como o novo Grau 0°?");
+            
+            if (confirmacao) {
+                const dados = JSON.stringify({ calibrar: 1 });
+                console.log(`[COMANDO ENVIADO para ${TOPICO_COMANDOS}]:`, dados);
+                client.publish(TOPICO_COMANDOS, dados);
+                alert("Comando enviado! A ESP32 calibrou os sensores para 0°.");
+            }
         }
 
         function enviarDados() {

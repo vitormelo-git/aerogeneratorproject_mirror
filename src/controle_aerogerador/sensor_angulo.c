@@ -4,13 +4,16 @@
 #include "freertos/task.h"
 #include "driver/i2c.h"
 #include "driver/gpio.h"
-#include "driver/adc.h" 
 #include "esp_rom_sys.h"
-#include "SENSOR_ANGULO.H"
+#include "SENSOR_ANGULO.H" // Lembre-se de atualizar o .h também!
 
+// --- PINOS I2C - SENSOR 1 (TORRE) ---
 #define I2C_0_SDA           21 
 #define I2C_0_SCL           22 
-#define PINO_POTENCIOMETRO  ADC1_CHANNEL_7 
+
+// --- PINOS I2C - SENSOR 2 (BIRUTA) ---
+#define I2C_1_SDA           18 
+#define I2C_1_SCL           19 
 
 #define PINO_MOTOR_1        26
 #define PINO_MOTOR_2        33
@@ -18,7 +21,7 @@
 #define PINO_MOTOR_4        32
 
 #define PASSOS_POR_VOLTA    2048 
-#define RPM_ALVO            5  // Velocidade reduzida para garantir torque com o peso da torre
+#define RPM_ALVO            5  
 #define DELAY_PASSOS_US     (60000000 / (PASSOS_POR_VOLTA * RPM_ALVO))
 
 #define I2C_FREQ_HZ         400000 
@@ -30,7 +33,10 @@ static float theta_relativo = 0.0;
 static int etapa_motor = 0; 
 static float angulo_torre_atual = 0.0; 
 
-// --- MATRIZ CORRIGIDA (TORQUE MÁXIMO) ---
+// --- VARIÁVEIS DE CALIBRAÇÃO (OFFSETS) ---
+static float offset_torre = 0.0;
+static float offset_biruta = 0.0;
+
 const uint8_t sequencia[4][4] = {
     {1, 1, 0, 0},
     {0, 1, 1, 0},
@@ -43,10 +49,11 @@ void iniciar_controle_motor(void){
     gpio_reset_pin(PINO_MOTOR_2); gpio_set_direction(PINO_MOTOR_2, GPIO_MODE_OUTPUT);
     gpio_reset_pin(PINO_MOTOR_3); gpio_set_direction(PINO_MOTOR_3, GPIO_MODE_OUTPUT);
     gpio_reset_pin(PINO_MOTOR_4); gpio_set_direction(PINO_MOTOR_4, GPIO_MODE_OUTPUT);
-    printf("[MOTOR TORRE] Inicializado | Velocidade: %d RPM | Delay calc: %d us\n", RPM_ALVO, DELAY_PASSOS_US);
+    printf("[MOTOR TORRE] Inicializado | Velocidade: %d RPM\n", RPM_ALVO);
 }
 
 void iniciar_sensor_angulo(void){
+    // Configura o I2C_0 para o Sensor 1 (Torre)
     i2c_config_t conf_0 = {
         .mode = I2C_MODE_MASTER,
         .sda_io_num = I2C_0_SDA,
@@ -58,12 +65,23 @@ void iniciar_sensor_angulo(void){
     i2c_param_config(I2C_NUM_0, &conf_0);
     i2c_driver_install(I2C_NUM_0, conf_0.mode, 0, 0, 0);
 
-    adc1_config_width(ADC_WIDTH_BIT_12); 
-    adc1_config_channel_atten(PINO_POTENCIOMETRO, ADC_ATTEN_DB_12); 
-    printf("[SENSORES] MT6701 (I2C) e Potenciometro Biruta (ADC) iniciados!\n");
+    // Configura o I2C_1 para o Sensor 2 (Biruta)
+    i2c_config_t conf_1 = {
+        .mode = I2C_MODE_MASTER,
+        .sda_io_num = I2C_1_SDA,
+        .scl_io_num = I2C_1_SCL,
+        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+        .scl_pullup_en = GPIO_PULLUP_ENABLE,
+        .master.clk_speed = I2C_FREQ_HZ,
+    };
+    i2c_param_config(I2C_NUM_1, &conf_1);
+    i2c_driver_install(I2C_NUM_1, conf_1.mode, 0, 0, 0);
+
+    printf("[SENSORES] Dois sensores MT6701 (I2C_0 e I2C_1) iniciados!\n");
 }
 
-static float leitura_individual(i2c_port_t porta_i2c) {
+// Função privada que lê o dado bruto do sensor
+static float leitura_raw_i2c(i2c_port_t porta_i2c) {
     uint8_t dados_recebidos[2];
     uint8_t registrador_alvo = REGISTRADOR_ANGULO;
     
@@ -73,7 +91,7 @@ static float leitura_individual(i2c_port_t porta_i2c) {
     );
 
     if (erro != ESP_OK) { 
-        printf("[ERRO I2C] Falha ao ler sensor MT6701!\n");
+        printf("[ERRO I2C] Falha ao ler sensor na porta %d!\n", porta_i2c);
         return -1.0; 
     }
 
@@ -81,12 +99,47 @@ static float leitura_individual(i2c_port_t porta_i2c) {
     return (raw_angle * 360.0) / 16384.0;
 }
 
-bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
-    *angulo_torre = leitura_individual(I2C_NUM_0);
-    int adc_raw = adc1_get_raw(PINO_POTENCIOMETRO);
-    *angulo_biruta = ((float)adc_raw * 360.0) / 4095.0;
+// --- FUNÇÕES PÚBLICAS DE LEITURA (COM APLICAÇÃO DE CALIBRAÇÃO) ---
 
-    if (*angulo_torre < 0) { return false; }
+float obter_angulo_torre_atual(void) { 
+    float bruto = leitura_raw_i2c(I2C_NUM_0);
+    if (bruto < 0) return -1.0; // Tratamento de erro
+
+    float corrigido = bruto - offset_torre;
+    if (corrigido < 0.0) corrigido += 360.0;
+    return corrigido;
+}
+
+float obter_angulo_biruta_atual(void) {
+    float bruto = leitura_raw_i2c(I2C_NUM_1);
+    if (bruto < 0) return -1.0; // Tratamento de erro
+
+    float corrigido = bruto - offset_biruta;
+    if (corrigido < 0.0) corrigido += 360.0;
+    return corrigido;
+}
+
+// --- FUNÇÃO PARA CALIBRAR O ZERO VIA MQTT ---
+void calibrar_sensores(void) {
+    float bruto_torre = leitura_raw_i2c(I2C_NUM_0);
+    float bruto_biruta = leitura_raw_i2c(I2C_NUM_1);
+
+    if (bruto_torre >= 0 && bruto_biruta >= 0) {
+        offset_torre = bruto_torre;
+        offset_biruta = bruto_biruta;
+        printf("[CALIBRACAO] Novos Zeros! Torre: %.2f | Biruta: %.2f\n", offset_torre, offset_biruta);
+    } else {
+        printf("[CALIBRACAO] Erro: Nao foi possivel ler os sensores para calibrar.\n");
+    }
+}
+
+// -------------------------------------------------------------
+
+bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
+    *angulo_torre = obter_angulo_torre_atual();
+    *angulo_biruta = obter_angulo_biruta_atual();
+
+    if (*angulo_torre < 0 || *angulo_biruta < 0) return false; 
     
     float val_torre = *angulo_torre;
     float val_biruta = *angulo_biruta;
@@ -117,9 +170,7 @@ bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     if (passos_a_dar < 0) passos_a_dar = -passos_a_dar; 
 
     const char* str_direcao = (direcao == 1) ? "Horario" : "Anti-horario";
-
-    printf("[AUTO-TORRE] Movendo para alinhar. Direcao: %s | Passos: %d (Invertido: %s)\n", 
-            str_direcao, passos_a_dar, modo_invertido ? "SIM" : "NAO");
+    printf("[AUTO-TORRE] Movendo: %s | Passos: %d (Invertido: %s)\n", str_direcao, passos_a_dar, modo_invertido ? "SIM" : "NAO");
 
     for(int i = 0; i < passos_a_dar; i++) {
         if (direcao == 1) etapa_motor = (etapa_motor + 1) % 4;
@@ -141,7 +192,7 @@ bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
 float obter_theta_relativo(void) { return theta_relativo; }
 
 void mover_torre_manual(float angulo_alvo) {
-    angulo_torre_atual = leitura_individual(I2C_NUM_0);
+    angulo_torre_atual = obter_angulo_torre_atual();
     if (angulo_torre_atual < 0) return; 
 
     float diferenca = angulo_alvo - angulo_torre_atual;
@@ -161,9 +212,7 @@ void mover_torre_manual(float angulo_alvo) {
     if (passos_a_dar < 0) passos_a_dar = -passos_a_dar; 
 
     const char* str_direcao = (direcao == 1) ? "Horario" : "Anti-horario";
-
-    printf("[MANUAL-TORRE] Direcao: %s | Movendo de %.2f para %.2f | Passos: %d\n", 
-            str_direcao, angulo_torre_atual, angulo_alvo, passos_a_dar);
+    printf("[MANUAL-TORRE] Direcao: %s | De %.2f para %.2f | Passos: %d\n", str_direcao, angulo_torre_atual, angulo_alvo, passos_a_dar);
 
     for(int i = 0; i < passos_a_dar; i++) {
         if (direcao == 1) etapa_motor = (etapa_motor + 1) % 4;
@@ -179,10 +228,4 @@ void mover_torre_manual(float angulo_alvo) {
     
     gpio_set_level(PINO_MOTOR_1, 0); gpio_set_level(PINO_MOTOR_2, 0);
     gpio_set_level(PINO_MOTOR_3, 0); gpio_set_level(PINO_MOTOR_4, 0);
-}
-
-float obter_angulo_torre_atual(void) { return leitura_individual(I2C_NUM_0); }
-float obter_angulo_biruta_atual(void) {
-    int adc_raw = adc1_get_raw(PINO_POTENCIOMETRO);
-    return ((float)adc_raw * 360.0) / 4095.0;
 }
