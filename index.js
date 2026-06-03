@@ -1,41 +1,39 @@
 const mqtt = require('mqtt');
-const mongoose = require('mongoose');
-const Aerogerador = require('./src/models/aerogerador');
 
-// IMPORTANTE: Coloque aqui o link do seu banco de dados existente!
-const URL_DO_SEU_BANCO = 'mongodb://127.0.0.1:27017/NOME_DO_SEU_BANCO'; 
-
-mongoose.connect(URL_DO_SEU_BANCO)
-    .then(() => console.log(" Conectado ao banco de dados com sucesso!"))
-    .catch(err => console.error(" Erro ao conectar no banco:", err));
-
-const clientId = 'backend_' + Math.random().toString(16).substr(2, 8);
-const client = mqtt.connect('mqtt://broker.hivemq.com:1883', { clientId: clientId });
-
-client.on('connect', () => {
-    console.log(" Conectado ao MQTT!");
-    client.subscribe('aerogerador/+/telemetria');
+// 1. Configurando a conexão com o broker da faculdade
+const client = mqtt.connect('mqtt://igbt.eesc.usp.br:1883', { 
+    clientId: 'publicador_' + Math.random().toString(16).substr(2, 8),
+    username: 'iotsel',
+    password: 'w800btplus'
 });
 
-client.on('message', async (topic, message) => {
-    try {
-        const idRecebido = topic.split('/')[1]; 
-        const payload = JSON.parse(message.toString());
+client.on('connect', () => {
+    console.log(" Conectado ao broker MQTT para envio!");
+
+    // 2. Os dados simulados da telemetria (o seu JSON)
+    const dadosTelemetria = {
+        torre: 120.5,
+        biruta: 15.2,
+        relativo: -10.5,
+        pa: 45.0,
+        potencia: 350.5,
+        invertido: 0
+    };
+
+    // 3. Converte o objeto JavaScript para uma String JSON
+    const payloadTexto = JSON.stringify(dadosTelemetria);
+
+    // 4. Publica a string no tópico de teste
+    client.publish('teste/topico', payloadTexto, () => {
+        console.log(` Mensagem enviada com sucesso para o tópico 'teste/topico'!`);
+        console.log(` Conteúdo: ${payloadTexto}`);
         
-        const novaTelemetria = new Aerogerador({
-            id_placa: idRecebido,
-            torre: payload.torre,
-            biruta: payload.biruta,
-            relativo: payload.relativo,
-            pa: payload.pa,
-            potencia: payload.potencia,
-            invertido: payload.invertido === 1
-        });
+        // Encerra a conexão para o script finalizar sozinho (igual ao mosquitto_pub)
+        client.end(); 
+    });
+});
 
-        await novaTelemetria.save();
-        console.log(` Dados do Aerogerador ${idRecebido} salvos no banco!`);
-
-    } catch (erro) {
-        console.error(" Erro ao salvar:", erro.message);
-    }
+// Tratamento de erros caso a internet ou o broker caiam
+client.on('error', (erro) => {
+    console.error(" Erro na conexão:", erro.message);
 });

@@ -133,8 +133,6 @@ void calibrar_sensores(void) {
     }
 }
 
-// -------------------------------------------------------------
-
 bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     *angulo_torre = obter_angulo_torre_atual();
     *angulo_biruta = obter_angulo_biruta_atual();

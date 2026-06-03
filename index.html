@@ -2,147 +2,261 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Controlador do aerogerador</title>
-    <meta name="description" content="Página de controle de parâmetros do aerogerador">
+    <title>Controlador do Aerogerador</title>
+    <meta name="description" content="Página de controle e telemetria de parâmetros do aerogerador">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="ANGLE_CSS.css">
-    <style>
-        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
-        .painel-dados { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .titulo-secao { border-bottom: 2px solid #333; padding-bottom: 5px; }
-        
-        /* Estilos dos Botões */
-        .btn-modo, .btn-calibrar, .btn-enviar {
-            padding: 10px 20px;
-            font-size: 16px;
-            font-weight: bold;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: 0.3s;
-        }
-        .btn-modo { background-color: #4CAF50; }
-        .btn-modo.manual { background-color: #ff9800; }
-        .btn-enviar { background-color: #333; }
-        .btn-enviar:hover { background-color: #555; }
-        
-        /* Botão de Calibração (Azul) */
-        .btn-calibrar { background-color: #2196F3; margin-left: 10px; }
-        .btn-calibrar:hover { background-color: #0b7dda; }
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
-        /* LAYOUT DO CABEÇALHO (HEADER) */
+    <style>
+        :root {
+            --primary-color: #0f172a;
+            --accent-color: #3b82f6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --border-radius: 12px;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            padding: 20px; 
+            background: var(--bg-color); 
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        /* --- CABEÇALHO --- */
         header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 20px; 
-            margin-bottom: 30px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #ccc; 
+            background: var(--card-bg);
+            padding: 15px 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
         }
 
-        .header-left { flex: 0 0 140px; }
-        .header-right { flex: 0 0 140px; display: flex; justify-content: flex-end; }
-        .header-right img { border-radius: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        .titulo-header { flex: 1 1 auto; text-align: center; }
-        .titulo-header h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+        .titulo-header h1 { margin: 0; font-size: 1.8rem; color: var(--primary-color); text-align: center;}
 
         .btn-voltar {
-            text-decoration: none; color: #333; font-weight: bold; font-size: 16px;
-            padding: 8px 15px; border: 2px solid #333; border-radius: 5px;
-            transition: 0.3s; display: inline-flex; align-items: center; gap: 5px;
+            text-decoration: none; color: var(--primary-color); font-weight: 600; 
+            padding: 8px 16px; border: 2px solid var(--border-radius); border-radius: 8px;
+            transition: 0.2s; display: inline-flex; align-items: center; gap: 8px;
         }
-        .btn-voltar:hover { background-color: #333; color: #fff; }
+        .btn-voltar:hover { background-color: var(--primary-color); color: #fff; }
+
+        /* --- DASHBOARD --- */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 25px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-container { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card-bg); padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        .card-title {
+            border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;
+            margin-bottom: 20px; color: var(--primary-color); font-size: 1.2rem;
+        }
+
+        /* --- CONTROLES --- */
+        .btn {
+            width: 100%; padding: 12px; font-size: 15px; font-weight: bold; color: white;
+            border: none; border-radius: 8px; cursor: pointer; transition: 0.3s;
+            margin-bottom: 15px; display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+        .btn-modo { background-color: var(--success-color); }
+        .btn-modo.manual { background-color: var(--warning-color); }
+        .btn-calibrar { background-color: var(--accent-color); }
+        .btn-calibrar:hover { background-color: #2563eb; }
+        .btn-enviar { background-color: var(--primary-color); margin-top: 10px; }
+        .btn-enviar:hover { background-color: #1e293b; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+
+        /* --- TELEMETRIA --- */
+        .telemetria-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 15px; margin-bottom: 25px;
+        }
+        .dado-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; text-align: center; }
+        .dado-box .label { font-size: 0.85rem; color: #64748b; font-weight: 600; text-transform: uppercase;}
+        .dado-box .valor { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); margin-top: 5px; }
+
+        .graficos-container { display: flex; flex-direction: column; gap: 20px; }
+        .chart-wrapper { position: relative; height: 250px; width: 100%; }
     </style>
 </head>
 <body>
 
     <header>
-        <div class="header-left">
-            <a href="javascript:history.back()" class="btn-voltar">
-                <span>&#8592;</span> Voltar
-            </a>
+        <div>
+            <a href="javascript:history.back()" class="btn-voltar">&#8592; Voltar</a>
         </div>
-
         <div class="titulo-header">
-            <h1>Página de controle do aerogerador</h1>
+            <h1>Supervisório do Aerogerador</h1>
         </div>
-        
-        <div class="header-right">
-            <img src="ANGLE.svg" alt="Ícone do aerogerador" width="120">
+        <div>
+            <img src="ANGLE.svg" alt="Ícone do aerogerador" width="80" style="border-radius: 8px;">
         </div>
     </header>
 
-    <main>
-        <section>
-            <h4 class="titulo-secao">Nomenclaturas de análise</h4>
-            <p>Esta página é dedicada a monitorar e controlar os parâmetros de operação do aerogerador em laboratório.</p>
-            <ol>
-                <li><b>Ângulo relativo (θ):</b> vento em relação ao eixo do aerogerador.</li>
-                <li><b>Ângulo do gerador (α):</b> ângulo do gerador (Estação Terrena).</li>
-                <li><b>Ângulo do vento (β):</b> direção do vento (Estação Terrena).</li>
-                <li><b>Ângulo das hélices (γ):</b> ângulo das hélices (Passo/Pitch).</li>
-                <li><b>Potência imediata (p(t)):</b> potência gerada em tempo real.</li>
-            </ol>
-        </section>
+    <main class="dashboard-container">
+        
+        <aside>
+            <div class="card" style="margin-bottom: 20px;">
+                <h4 class="card-title">⚙️ Painel de Controle</h4>
+                
+                <p style="font-size: 0.9rem; font-weight: bold; color: #334155; margin-bottom: 5px;">Modo Atual:</p>
+                <button id="btn_modo" class="btn btn-modo" onclick="alternarModo()">
+                    Automático (Ativo)
+                </button>
+                
+                <button id="btn_calibrar" class="btn btn-calibrar" onclick="calibrarSensores()">
+                    🎯 Calibrar Posição Zero (0°)
+                </button>
 
-        <section>
-            <h4 class="titulo-secao">Seção de controle</h4>
+                <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+
+                <div class="form-group">
+                    <label for="angulo_do_gerador">Ângulo do Gerador (α) em °:</label>
+                    <input type="number" id="angulo_do_gerador" placeholder="Ex: 45">
+                </div>
+
+                <div class="form-group">
+                    <label for="angulo_da_helice">Ângulo do Passo/Pitch (γ) em °:</label>
+                    <input type="number" id="angulo_da_helice" placeholder="Ex: 10">
+                </div>
+
+                <button class="btn btn-enviar" onclick="enviarDados()">🚀 Enviar Parâmetros</button>
+            </div>
             
-            <p><b>Modo de Operação Atual:</b></p>
-            <button id="btn_modo" class="btn-modo" onclick="alternarModo()">
-                Automático (Ativo)
-            </button>
-            
-            <button id="btn_calibrar" class="btn-calibrar" onclick="calibrarSensores()">
-                🎯 Definir Posição Atual como Zero (Calibrar)
-            </button>
-            <br><br>
-
-            <label for="angulo_do_gerador"><b>Ângulo do gerador (α):</b></label>
-            <input type="number" id="angulo_do_gerador" placeholder="Insira um ângulo em °">
-            <br><br>
-
-            <label for="angulo_da_helice"><b>Ângulo da hélice (γ):</b></label>
-            <input type="number" id="angulo_da_helice" placeholder="Insira um ângulo em °">
-            <br><br>
-
-            <button class="btn-enviar" onclick="enviarDados()">Enviar parâmetros para o aerogerador</button>
-        </section>
+            <div class="card">
+                <h4 class="card-title">📖 Legenda de Variáveis</h4>
+                <ul style="padding-left: 20px; font-size: 0.9rem; line-height: 1.6; color: #475569; margin: 0;">
+                    <li><b>θ (Relativo):</b> Vento x Eixo da torre.</li>
+                    <li><b>α (Gerador):</b> Posição da torre.</li>
+                    <li><b>β (Vento):</b> Direção da biruta.</li>
+                    <li><b>γ (Hélices):</b> Passo/Pitch.</li>
+                </ul>
+            </div>
+        </aside>
 
         <section>
-            <h4 class="titulo-secao">Monitoramento em tempo real</h4>
-            <div class="painel-dados">
-                <p><b>Ângulo relativo (θ):</b> <span id="valor_theta">--</span> °</p>
-                <p><b>Ângulo do gerador (α):</b> <span id="valor_alpha">--</span> °</p>
-                <p><b>Ângulo do vento (β):</b> <span id="valor_beta">--</span> °</p>
-                <p><b>Ângulo da hélice (γ):</b> <span id="valor_gamma">--</span> °</p>
-                <p><b>Potência imediata (p(t)):</b> <span id="valor_potencia">--</span> W</p>
-                <p><b>Estado:</b> <span id="valor_invertido">--</span></p>
+            <div class="card">
+                <h4 class="card-title">📡 Monitoramento em Tempo Real</h4>
+                
+                <div class="telemetria-grid">
+                    <div class="dado-box">
+                        <div class="label">Relativo (θ)</div>
+                        <div class="valor"><span id="valor_theta">--</span>°</div>
+                    </div>
+                    <div class="dado-box">
+                        <div class="label">Gerador (α)</div>
+                        <div class="valor"><span id="valor_alpha">--</span>°</div>
+                    </div>
+                    <div class="dado-box">
+                        <div class="label">Vento (β)</div>
+                        <div class="valor"><span id="valor_beta">--</span>°</div>
+                    </div>
+                    <div class="dado-box">
+                        <div class="label">Hélices (γ)</div>
+                        <div class="valor"><span id="valor_gamma">--</span>°</div>
+                    </div>
+                    <div class="dado-box">
+                        <div class="label">Potência p(t)</div>
+                        <div class="valor"><span id="valor_potencia">--</span> W</div>
+                    </div>
+                    <div class="dado-box" style="grid-column: span 1;">
+                        <div class="label">Estado</div>
+                        <div class="valor" id="valor_invertido" style="font-size: 1.2rem; color: #3b82f6;">--</div>
+                    </div>
+                </div>
+
+                <div class="graficos-container">
+                    <div class="chart-wrapper"><canvas id="graficoAngulos"></canvas></div>
+                    <div class="chart-wrapper"><canvas id="graficoPotencia"></canvas></div>
+                </div>
             </div>
         </section>
+
     </main>
 
-    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script>
-        // Captura o ID da URL dinamicamente
+        // ==========================================
+        // 1. CONFIGURAÇÃO MQTT (PRIORIDADE)
+        // ==========================================
         const urlParams = new URLSearchParams(window.location.search);
         const idAerogerador = urlParams.get('id') || "1"; 
-        console.log("[SISTEMA] Inicializando Painel para o Aerogerador ID:", idAerogerador);
+        console.log("[SISTEMA] Inicializando Painel. Aerogerador ID:", idAerogerador);
 
-        // Configuração do cliente MQTT com ID único
-        const clientId = 'painel_especifico_' + idAerogerador + '_' + Math.random().toString(16).substr(2, 8);
-        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { 
-            clientId: clientId
-        });
+        const clientId = 'painel_web_' + idAerogerador + '_' + Math.random().toString(16).substr(2, 8);
+        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { clientId: clientId });
 
         const TOPICO_TELEMETRIA = `aerogerador/${idAerogerador}/telemetria`;
         const TOPICO_COMANDOS = `aerogerador/${idAerogerador}/comandos`;
         
         let isManual = false; 
 
+        // ==========================================
+        // 2. CONFIGURAÇÃO DOS GRÁFICOS
+        // ==========================================
+        const maxDataPoints = 30;
+        const chartData = { labels: [], alpha: [], beta: [], theta: [], gamma: [], potencia: [] };
+        const commonOptions = {
+            responsive: true, maintainAspectRatio: false, animation: { duration: 0 },
+            scales: { x: { display: true } }, elements: { point: { radius: 2 } }
+        };
+
+        // Gráfico de Ângulos
+        const ctxAngulos = document.getElementById('graficoAngulos').getContext('2d');
+        const graficoAngulos = new Chart(ctxAngulos, {
+            type: 'line',
+            data: {
+                labels: chartData.labels,
+                datasets: [
+                    { label: 'Gerador (α)', data: chartData.alpha, borderColor: '#3b82f6', tension: 0.3 },
+                    { label: 'Vento (β)', data: chartData.beta, borderColor: '#10b981', tension: 0.3 },
+                    { label: 'Relativo (θ)', data: chartData.theta, borderColor: '#f59e0b', tension: 0.3 },
+                    { label: 'Hélice (γ)', data: chartData.gamma, borderColor: '#8b5cf6', tension: 0.3 }
+                ]
+            },
+            options: { ...commonOptions, plugins: { title: { display: true, text: 'Variação Angular (°)' } } }
+        });
+
+        // Gráfico de Potência
+        const ctxPotencia = document.getElementById('graficoPotencia').getContext('2d');
+        const graficoPotencia = new Chart(ctxPotencia, {
+            type: 'line',
+            data: {
+                labels: chartData.labels,
+                datasets: [{ label: 'Potência p(t)', data: chartData.potencia, borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', fill: true, tension: 0.3 }]
+            },
+            options: { ...commonOptions, plugins: { title: { display: true, text: 'Curva de Potência (W)' } } }
+        });
+
+        // ==========================================
+        // 3. LÓGICA DE RECEBIMENTO E GRÁFICOS
+        // ==========================================
         client.on('connect', function () {
-            console.log(`[MQTT] Conectado ao broker! Escutando: ${TOPICO_TELEMETRIA}`);
+            console.log(`[MQTT] Conectado! Escutando: ${TOPICO_TELEMETRIA}`);
             client.subscribe(TOPICO_TELEMETRIA);
         });
 
@@ -150,20 +264,43 @@
             if (topic === TOPICO_TELEMETRIA) {
                 try {
                     const payload = JSON.parse(message.toString());
-                    console.log("[TELEMETRIA RECEBIDA]:", payload);
+                    console.log("[TELEMETRIA RECEBIDA]:", payload); // Retornando o log para debug
                     
-                    document.getElementById("valor_alpha").innerText = payload.torre.toFixed(2);
-                    document.getElementById("valor_beta").innerText = payload.biruta.toFixed(2);
-                    document.getElementById("valor_theta").innerText = payload.relativo.toFixed(2);
-                    document.getElementById("valor_gamma").innerText = payload.pa;
-                    document.getElementById("valor_potencia").innerText = payload.potencia.toFixed(2);
-                    document.getElementById("valor_invertido").innerText = payload.invertido === 1 ? "Invertido (Costas)" : "Normal (Frente)";
+                    // Atualiza Interface Numérica com tratamento contra nulos
+                    if (payload.torre !== undefined) document.getElementById("valor_alpha").innerText = payload.torre.toFixed(1);
+                    if (payload.biruta !== undefined) document.getElementById("valor_beta").innerText = payload.biruta.toFixed(1);
+                    if (payload.relativo !== undefined) document.getElementById("valor_theta").innerText = payload.relativo.toFixed(1);
+                    if (payload.pa !== undefined) document.getElementById("valor_gamma").innerText = payload.pa; // Adicionado de volta!
+                    if (payload.potencia !== undefined) document.getElementById("valor_potencia").innerText = payload.potencia.toFixed(2);
+                    
+                    const estado = payload.invertido === 1 ? "Invertido" : "Normal";
+                    document.getElementById("valor_invertido").innerText = estado;
+
+                    // Atualiza Gráficos
+                    const agora = new Date();
+                    chartData.labels.push(`${agora.getHours().toString().padStart(2, '0')}:${agora.getMinutes().toString().padStart(2, '0')}:${agora.getSeconds().toString().padStart(2, '0')}`);
+                    chartData.alpha.push(payload.torre || 0);
+                    chartData.beta.push(payload.biruta || 0);
+                    chartData.theta.push(payload.relativo || 0);
+                    chartData.gamma.push(payload.pa || 0);
+                    chartData.potencia.push(payload.potencia || 0);
+
+                    if (chartData.labels.length > maxDataPoints) {
+                        chartData.labels.shift(); chartData.alpha.shift(); chartData.beta.shift();
+                        chartData.theta.shift(); chartData.gamma.shift(); chartData.potencia.shift();
+                    }
+                    graficoAngulos.update();
+                    graficoPotencia.update();
+
                 } catch (e) {
-                    console.error("[ERRO JSON]:", e);
+                    console.error("[ERRO DE LEITURA JSON]:", e);
                 }
             }
         });
 
+        // ==========================================
+        // 4. LÓGICA DE ENVIO (COMANDOS)
+        // ==========================================
         function alternarModo() {
             isManual = !isManual;
             const btn = document.getElementById("btn_modo");
@@ -174,34 +311,30 @@
             } else {
                 btn.innerText = "Automático (Ativo)";
                 btn.classList.remove("manual");
-                console.log("[MODO] Alterado para: AUTOMATICO");
+                console.log("[MODO] Alterado para: AUTOMÁTICO");
             }
             client.publish(TOPICO_COMANDOS, JSON.stringify({ modo_manual: isManual ? 1 : 0 }));
         }
 
-        // --- NOVA FUNÇÃO DE CALIBRAÇÃO ---
         function calibrarSensores() {
-            // Pede confirmação para evitar cliques acidentais
-            const confirmacao = confirm("Atenção: Você tem certeza que deseja definir a posição ATUAL da torre e da biruta como o novo Grau 0°?");
-            
-            if (confirmacao) {
+            if (confirm("Deseja definir a posição ATUAL da torre e biruta como Grau 0°?")) {
                 const dados = JSON.stringify({ calibrar: 1 });
-                console.log(`[COMANDO ENVIADO para ${TOPICO_COMANDOS}]:`, dados);
+                console.log(`[COMANDO ENVIADO]:`, dados);
                 client.publish(TOPICO_COMANDOS, dados);
-                alert("Comando enviado! A ESP32 calibrou os sensores para 0°.");
+                alert("Comando de calibração enviado.");
             }
         }
 
         function enviarDados() {
             if (!isManual) {
-                alert("Ative o MODO MANUAL no botão acima para poder enviar ângulos!");
+                alert("Ative o MODO MANUAL no botão acima para enviar ângulos!");
                 return;
             }
             let anguloGerador = document.getElementById("angulo_do_gerador").value;
             let anguloHelice = document.getElementById("angulo_da_helice").value;
 
             if (anguloGerador === "" || anguloHelice === "") {
-                alert("Por favor, preencha ambos os campos.");
+                alert("Preencha ambos os campos.");
                 return;
             }
 
@@ -212,7 +345,10 @@
             
             console.log(`[COMANDO ENVIADO para ${TOPICO_COMANDOS}]:`, dados);
             client.publish(TOPICO_COMANDOS, dados);
-            alert("Parâmetros enviados com sucesso para a ESP32!");
+            
+            document.getElementById("angulo_do_gerador").value = "";
+            document.getElementById("angulo_da_helice").value = "";
+            alert("Parâmetros enviados com sucesso para a placa!");
         }
     </script>
 </body>
