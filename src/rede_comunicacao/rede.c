@@ -17,14 +17,12 @@
 
 #define WIFI_SSID       "AndroidAP6B06"
 #define WIFI_PASS       "qlwx2206"
-#define BROKER_URI      "mqtt://broker.hivemq.com"
+#define BROKER_URI      "mqtt://igbt.eesc.usp.br:1883" 
 
-// =======================================================
-// MUDE ESTE NUMERO PARA IDENTIFICAR A PLACA FISICA
-// =======================================================
+
+//NUMERO PARA IDENTIFICAR A PLACA FISICA
 #define ID_AEROGERADOR  "2" 
 
-// Constrói os tópicos dinamicamente durante a compilação
 #define TOPIC_PUB       "aerogerador/" ID_AEROGERADOR "/telemetria"
 #define TOPIC_SUB       "aerogerador/" ID_AEROGERADOR "/comandos"
 
@@ -59,30 +57,18 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                     
                     ESP_LOGI(TAG, "Mensagem RAW Recebida: %s", json_string);
 
-                    // ==========================================
-                    // 1. CHECA SE É COMANDO DE CALIBRAÇÃO
-                    // ==========================================
                     if (strstr(json_string, "\"calibrar\":1") != NULL) {
                         ESP_LOGW(TAG, ">>> COMANDO REMOTO: CALIBRANDO SENSORES ZERO <<<");
                         calibrar_sensores();
                     } 
-                    // ==========================================
-                    // 2. CHECA SE É MODO MANUAL
-                    // ==========================================
                     else if (strstr(json_string, "\"modo_manual\":1") != NULL) {
                         modo_manual = true;
                         ESP_LOGW(TAG, ">>> MODO MANUAL ATIVADO <<<");
                     } 
-                    // ==========================================
-                    // 3. CHECA SE É MODO AUTOMÁTICO
-                    // ==========================================
                     else if (strstr(json_string, "\"modo_manual\":0") != NULL) {
                         modo_manual = false;
                         ESP_LOGI(TAG, ">>> MODO AUTOMATICO ATIVADO <<<");
                     }
-                    // ==========================================
-                    // 4. RECEBE OS ÂNGULOS (SE ESTIVER MANUAL)
-                    // ==========================================
                     else {
                         float g = 0.0, h = 0.0;
                         if (sscanf(json_string, "{\"gerador\":%f,\"helice\":%f}", &g, &h) == 2) {
@@ -98,7 +84,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                 }
             }
             break;
-            default:
+        default:
             break;
     }
 }
@@ -143,16 +129,18 @@ void iniciar_rede(void) {
             .password = WIFI_PASS,
         },
     };
-
     esp_wifi_set_mode(WIFI_MODE_STA);
     esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
-    esp_wifi_start();
 
     esp_mqtt_client_config_t mqtt_cfg = {
         .broker.address.uri = BROKER_URI,
+        .credentials.username = "iotsel",
+        .credentials.authentication.password = "w800btplus"
     };
     mqtt_client = esp_mqtt_client_init(&mqtt_cfg);
     esp_mqtt_client_register_event(mqtt_client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
+
+    esp_wifi_start();
 }
 
 void enviar_dados_mqtt(float alpha, float beta, float theta, int gamma, float pt, bool invertido) {
@@ -163,8 +151,6 @@ void enviar_dados_mqtt(float alpha, float beta, float theta, int gamma, float pt
                  alpha, beta, theta, gamma, pt, invertido ? 1 : 0);
         
         esp_mqtt_client_publish(mqtt_client, TOPIC_PUB, payload, 0, 0, 0);
-        
-        // --- PRINT RESTAURADO ---
         ESP_LOGI(TAG, "Telemetria enviada para [%s]: %s", TOPIC_PUB, payload);
     }
 }
