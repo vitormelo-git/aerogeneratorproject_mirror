@@ -5,10 +5,8 @@
     <title>Controlador do Aerogerador</title>
     <meta name="description" content="Página de controle e telemetria de parâmetros do aerogerador">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="ANGLE_CSS.css">
     
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
     <style>
         :root {
@@ -199,20 +197,18 @@
 
     </main>
 
+    <script src="/socket.io/socket.io.js"></script>
+    
     <script>
         // ==========================================
-        // 1. CONFIGURAÇÃO MQTT (PRIORIDADE)
+        // 1. CONFIGURAÇÃO SOCKET.IO (CONEXÃO LOCAL)
         // ==========================================
         const urlParams = new URLSearchParams(window.location.search);
-        const idAerogerador = urlParams.get('id') || "1"; 
+        const idAerogerador = urlParams.get('id') || "2"; // Usando 2 como padrão
         console.log("[SISTEMA] Inicializando Painel. Aerogerador ID:", idAerogerador);
 
-        const clientId = 'painel_web_' + idAerogerador + '_' + Math.random().toString(16).substr(2, 8);
-        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { clientId: clientId });
-
-        const TOPICO_TELEMETRIA = `aerogerador/${idAerogerador}/telemetria`;
-        const TOPICO_COMANDOS = `aerogerador/${idAerogerador}/comandos`;
-        
+        // Conecta ao servidor Node.js local (em vez da USP diretamente)
+        const socket = io();
         let isManual = false; 
 
         // ==========================================
@@ -225,7 +221,6 @@
             scales: { x: { display: true } }, elements: { point: { radius: 2 } }
         };
 
-        // Gráfico de Ângulos
         const ctxAngulos = document.getElementById('graficoAngulos').getContext('2d');
         const graficoAngulos = new Chart(ctxAngulos, {
             type: 'line',
@@ -241,7 +236,6 @@
             options: { ...commonOptions, plugins: { title: { display: true, text: 'Variação Angular (°)' } } }
         });
 
-        // Gráfico de Potência
         const ctxPotencia = document.getElementById('graficoPotencia').getContext('2d');
         const graficoPotencia = new Chart(ctxPotencia, {
             type: 'line',
@@ -253,98 +247,81 @@
         });
 
         // ==========================================
-        // 3. LÓGICA DE RECEBIMENTO E GRÁFICOS
+        // 3. RECEBIMENTO DOS DADOS (VIA NODE.JS)
         // ==========================================
-        client.on('connect', function () {
-            console.log(`[MQTT] Conectado! Escutando: ${TOPICO_TELEMETRIA}`);
-            client.subscribe(TOPICO_TELEMETRIA);
+        socket.on('connect', () => {
+            console.log(`[WEB] Conectado ao Servidor Node! Escutando placa ID: ${idAerogerador}`);
         });
 
-        client.on('message', function (topic, message) {
-            if (topic === TOPICO_TELEMETRIA) {
-                try {
-                    const payload = JSON.parse(message.toString());
-                    console.log("[TELEMETRIA RECEBIDA]:", payload); // Retornando o log para debug
-                    
-                    // Atualiza Interface Numérica com tratamento contra nulos
-                    if (payload.torre !== undefined) document.getElementById("valor_alpha").innerText = payload.torre.toFixed(1);
-                    if (payload.biruta !== undefined) document.getElementById("valor_beta").innerText = payload.biruta.toFixed(1);
-                    if (payload.relativo !== undefined) document.getElementById("valor_theta").innerText = payload.relativo.toFixed(1);
-                    if (payload.pa !== undefined) document.getElementById("valor_gamma").innerText = payload.pa; // Adicionado de volta!
-                    if (payload.potencia !== undefined) document.getElementById("valor_potencia").innerText = payload.potencia.toFixed(2);
-                    
-                    const estado = payload.invertido === 1 ? "Invertido" : "Normal";
-                    document.getElementById("valor_invertido").innerText = estado;
+        // Escuta o evento 'telemetria' disparado pelo index.js
+        socket.on('telemetria', (msg) => {
+            // Só atualiza a tela se o dado for do aerogerador que estamos monitorando
+            if (msg.id === idAerogerador) {
+                const payload = msg.dados;
+                
+                if (payload.torre !== undefined) document.getElementById("valor_alpha").innerText = payload.torre.toFixed(1);
+                if (payload.biruta !== undefined) document.getElementById("valor_beta").innerText = payload.biruta.toFixed(1);
+                if (payload.relativo !== undefined) document.getElementById("valor_theta").innerText = payload.relativo.toFixed(1);
+                if (payload.pa !== undefined) document.getElementById("valor_gamma").innerText = payload.pa;
+                if (payload.potencia !== undefined) document.getElementById("valor_potencia").innerText = payload.potencia.toFixed(2);
+                
+                const estado = payload.invertido === 1 ? "Invertido" : "Normal";
+                document.getElementById("valor_invertido").innerText = estado;
 
-                    // Atualiza Gráficos
-                    const agora = new Date();
-                    chartData.labels.push(`${agora.getHours().toString().padStart(2, '0')}:${agora.getMinutes().toString().padStart(2, '0')}:${agora.getSeconds().toString().padStart(2, '0')}`);
-                    chartData.alpha.push(payload.torre || 0);
-                    chartData.beta.push(payload.biruta || 0);
-                    chartData.theta.push(payload.relativo || 0);
-                    chartData.gamma.push(payload.pa || 0);
-                    chartData.potencia.push(payload.potencia || 0);
+                const agora = new Date();
+                chartData.labels.push(`${agora.getHours().toString().padStart(2, '0')}:${agora.getMinutes().toString().padStart(2, '0')}:${agora.getSeconds().toString().padStart(2, '0')}`);
+                chartData.alpha.push(payload.torre || 0);
+                chartData.beta.push(payload.biruta || 0);
+                chartData.theta.push(payload.relativo || 0);
+                chartData.gamma.push(payload.pa || 0);
+                chartData.potencia.push(payload.potencia || 0);
 
-                    if (chartData.labels.length > maxDataPoints) {
-                        chartData.labels.shift(); chartData.alpha.shift(); chartData.beta.shift();
-                        chartData.theta.shift(); chartData.gamma.shift(); chartData.potencia.shift();
-                    }
-                    graficoAngulos.update();
-                    graficoPotencia.update();
-
-                } catch (e) {
-                    console.error("[ERRO DE LEITURA JSON]:", e);
+                if (chartData.labels.length > maxDataPoints) {
+                    chartData.labels.shift(); chartData.alpha.shift(); chartData.beta.shift();
+                    chartData.theta.shift(); chartData.gamma.shift(); chartData.potencia.shift();
                 }
+                graficoAngulos.update();
+                graficoPotencia.update();
             }
         });
 
         // ==========================================
-        // 4. LÓGICA DE ENVIO (COMANDOS)
+        // 4. ENVIO DE COMANDOS (VIA NODE.JS)
         // ==========================================
         function alternarModo() {
             isManual = !isManual;
             const btn = document.getElementById("btn_modo");
             if (isManual) {
-                btn.innerText = "Manual (Ativo)";
-                btn.classList.add("manual");
-                console.log("[MODO] Alterado para: MANUAL");
+                btn.innerText = "Manual (Ativo)"; btn.classList.add("manual");
             } else {
-                btn.innerText = "Automático (Ativo)";
-                btn.classList.remove("manual");
-                console.log("[MODO] Alterado para: AUTOMÁTICO");
+                btn.innerText = "Automático (Ativo)"; btn.classList.remove("manual");
             }
-            client.publish(TOPICO_COMANDOS, JSON.stringify({ modo_manual: isManual ? 1 : 0 }));
+            
+            // Envia para o Node.js repassar para a USP
+            socket.emit('enviar_comando', { 
+                id: idAerogerador, 
+                payload: JSON.stringify({ modo_manual: isManual ? 1 : 0 }) 
+            });
         }
 
         function calibrarSensores() {
             if (confirm("Deseja definir a posição ATUAL da torre e biruta como Grau 0°?")) {
                 const dados = JSON.stringify({ calibrar: 1 });
-                console.log(`[COMANDO ENVIADO]:`, dados);
-                client.publish(TOPICO_COMANDOS, dados);
+                socket.emit('enviar_comando', { id: idAerogerador, payload: dados });
                 alert("Comando de calibração enviado.");
             }
         }
 
         function enviarDados() {
-            if (!isManual) {
-                alert("Ative o MODO MANUAL no botão acima para enviar ângulos!");
-                return;
-            }
+            if (!isManual) return alert("Ative o MODO MANUAL no botão acima para enviar ângulos!");
+            
             let anguloGerador = document.getElementById("angulo_do_gerador").value;
             let anguloHelice = document.getElementById("angulo_da_helice").value;
 
-            if (anguloGerador === "" || anguloHelice === "") {
-                alert("Preencha ambos os campos.");
-                return;
-            }
+            if (anguloGerador === "" || anguloHelice === "") return alert("Preencha ambos os campos.");
 
-            let dados = JSON.stringify({
-                gerador: Number(anguloGerador),
-                helice: Number(anguloHelice)
-            });
-            
-            console.log(`[COMANDO ENVIADO para ${TOPICO_COMANDOS}]:`, dados);
-            client.publish(TOPICO_COMANDOS, dados);
+            let dados = JSON.stringify({ gerador: Number(anguloGerador), helice: Number(anguloHelice) });
+            socket.emit('enviar_comando', { id: idAerogerador, payload: dados });
             
             document.getElementById("angulo_do_gerador").value = "";
             document.getElementById("angulo_da_helice").value = "";

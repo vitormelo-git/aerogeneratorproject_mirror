@@ -23,7 +23,9 @@
   },
   "homepage": "https://gitlab.com/Joao_Cisotto/projetodecontroleaerogerador#readme",
   "dependencies": {
+    "express": "^5.2.1",
     "mongoose": "^9.6.3",
-    "mqtt": "^5.15.1"
+    "mqtt": "^5.15.1",
+    "socket.io": "^4.8.3"
   }
 }
