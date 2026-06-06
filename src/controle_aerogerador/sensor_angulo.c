@@ -5,7 +5,7 @@
 #include "driver/i2c.h"
 #include "driver/gpio.h"
 #include "esp_rom_sys.h"
-#include "SENSOR_ANGULO.H" // Lembre-se de atualizar o .h também!
+#include "SENSOR_ANGULO.H" 
 
 // --- PINOS I2C - SENSOR 1 (TORRE) ---
 #define I2C_0_SDA           21 
@@ -53,7 +53,6 @@ void iniciar_controle_motor(void){
 }
 
 void iniciar_sensor_angulo(void){
-    // Configura o I2C_0 para o Sensor 1 (Torre)
     i2c_config_t conf_0 = {
         .mode = I2C_MODE_MASTER,
         .sda_io_num = I2C_0_SDA,
@@ -65,7 +64,6 @@ void iniciar_sensor_angulo(void){
     i2c_param_config(I2C_NUM_0, &conf_0);
     i2c_driver_install(I2C_NUM_0, conf_0.mode, 0, 0, 0);
 
-    // Configura o I2C_1 para o Sensor 2 (Biruta)
     i2c_config_t conf_1 = {
         .mode = I2C_MODE_MASTER,
         .sda_io_num = I2C_1_SDA,
@@ -80,7 +78,6 @@ void iniciar_sensor_angulo(void){
     printf("[SENSORES] Dois sensores MT6701 (I2C_0 e I2C_1) iniciados!\n");
 }
 
-// Função privada que lê o dado bruto do sensor
 static float leitura_raw_i2c(i2c_port_t porta_i2c) {
     uint8_t dados_recebidos[2];
     uint8_t registrador_alvo = REGISTRADOR_ANGULO;
@@ -99,11 +96,9 @@ static float leitura_raw_i2c(i2c_port_t porta_i2c) {
     return (raw_angle * 360.0) / 16384.0;
 }
 
-// --- FUNÇÕES PÚBLICAS DE LEITURA (COM APLICAÇÃO DE CALIBRAÇÃO) ---
-
 float obter_angulo_torre_atual(void) { 
     float bruto = leitura_raw_i2c(I2C_NUM_0);
-    if (bruto < 0) return -1.0; // Tratamento de erro
+    if (bruto < 0) return -1.0; 
 
     float corrigido = bruto - offset_torre;
     if (corrigido < 0.0) corrigido += 360.0;
@@ -112,14 +107,13 @@ float obter_angulo_torre_atual(void) {
 
 float obter_angulo_biruta_atual(void) {
     float bruto = leitura_raw_i2c(I2C_NUM_1);
-    if (bruto < 0) return -1.0; // Tratamento de erro
+    if (bruto < 0) return -1.0; 
 
     float corrigido = bruto - offset_biruta;
     if (corrigido < 0.0) corrigido += 360.0;
     return corrigido;
 }
 
-// --- FUNÇÃO PARA CALIBRAR O ZERO VIA MQTT ---
 void calibrar_sensores(void) {
     float bruto_torre = leitura_raw_i2c(I2C_NUM_0);
     float bruto_biruta = leitura_raw_i2c(I2C_NUM_1);
@@ -133,32 +127,26 @@ void calibrar_sensores(void) {
     }
 }
 
-bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
+// --- FUNÇÃO DE CONTROLE LIMPA (SEM INVERSÃO) ---
+void controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     *angulo_torre = obter_angulo_torre_atual();
     *angulo_biruta = obter_angulo_biruta_atual();
 
-    if (*angulo_torre < 0 || *angulo_biruta < 0) return false; 
+    if (*angulo_torre < 0 || *angulo_biruta < 0) return; 
     
     float val_torre = *angulo_torre;
     float val_biruta = *angulo_biruta;
     float diferenca = val_biruta - val_torre;
 
+    // Mantém a lógica do caminho mais curto (-180 a +180)
     if (diferenca > 180.0) diferenca -= 360.0;
     else if (diferenca < -180.0) diferenca += 360.0;
 
     theta_relativo = diferenca;
-    bool modo_invertido = false; 
 
-    if (diferenca > 135.0) {  
-        diferenca = diferenca - 180.0;
-        modo_invertido = true; 
-    } else if (diferenca < -135.0) {
-        diferenca = diferenca + 180.0;
-        modo_invertido = true; 
-    }
-
+    // Zona morta para não ficar balançando à toa
     if (diferenca > -30.0 && diferenca < 30.0) {
-        return modo_invertido; 
+        return; 
     }
 
     int diferenca_graus = (int)diferenca;
@@ -168,7 +156,7 @@ bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     if (passos_a_dar < 0) passos_a_dar = -passos_a_dar; 
 
     const char* str_direcao = (direcao == 1) ? "Horario" : "Anti-horario";
-    printf("[AUTO-TORRE] Movendo: %s | Passos: %d (Invertido: %s)\n", str_direcao, passos_a_dar, modo_invertido ? "SIM" : "NAO");
+    printf("[AUTO-TORRE] Movendo: %s | Passos a dar: %d\n", str_direcao, passos_a_dar);
 
     for(int i = 0; i < passos_a_dar; i++) {
         if (direcao == 1) etapa_motor = (etapa_motor + 1) % 4;
@@ -183,8 +171,6 @@ bool controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     
     gpio_set_level(PINO_MOTOR_1, 0); gpio_set_level(PINO_MOTOR_2, 0);
     gpio_set_level(PINO_MOTOR_3, 0); gpio_set_level(PINO_MOTOR_4, 0);
-
-    return modo_invertido;
 }
 
 float obter_theta_relativo(void) { return theta_relativo; }

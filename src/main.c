@@ -27,7 +27,6 @@ void app_main(void){
 
     float angulo_torre = 0.0;
     float angulo_biruta = 0.0;
-    bool estado_invertido = false;
 
     TickType_t ultimo_envio_mqtt = xTaskGetTickCount();
     const TickType_t intervalo_mqtt = pdMS_TO_TICKS(10000); 
@@ -46,12 +45,11 @@ void app_main(void){
             
             angulo_torre = obter_angulo_torre_atual();
             angulo_biruta = obter_angulo_biruta_atual();
-            estado_invertido = false; 
             
         } else {
             // == MODO AUTOMÁTICO ==
-            estado_invertido = controle_alinhamento(&angulo_torre, &angulo_biruta);
-            processar_controle_pa(estado_invertido);
+            controle_alinhamento(&angulo_torre, &angulo_biruta);
+            processar_controle_pa();
         }
 
         // == TELEMETRIA ==
@@ -62,7 +60,7 @@ void app_main(void){
         float pt    = obter_potencia();
 
         if ((xTaskGetTickCount() - ultimo_envio_mqtt) >= intervalo_mqtt) {
-            enviar_dados_mqtt(alpha, beta, theta, gamma, pt, estado_invertido);
+            enviar_dados_mqtt(alpha, beta, theta, gamma, pt);
             ultimo_envio_mqtt = xTaskGetTickCount(); 
         }
 

@@ -7,11 +7,10 @@ const AerogeradorSchema = new mongoose.Schema({
     relativo: { type: Number, default: 0 },
     pa: { type: Number, default: 0 },
     potencia: { type: Number, default: 0 },
-    invertido: { type: Boolean, default: false },
     timestamp: { type: Date, default: Date.now }
 });
 
-// Substitua "NOME_DA_TABELA_EXISTENTE" pelo nome da tabela/coleção que já existe no seu banco
-const Aerogerador = mongoose.model("Aerogerador", AerogeradorSchema, "NOME_DA_TABELA_EXISTENTE");
+// Lembre-se de substituir "NOME_DA_TABELA_EXISTENTE" pelo nome real da sua coleção no MongoDB
+const Aerogerador = mongoose.model("aerogerador", AerogeradorSchema, "NOME_DA_TABELA_EXISTENTE");
 
 module.exports = Aerogerador;

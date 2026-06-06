@@ -19,7 +19,6 @@
 #define WIFI_PASS       "qlwx2206"
 #define BROKER_URI      "mqtt://igbt.eesc.usp.br:1883" 
 
-
 //NUMERO PARA IDENTIFICAR A PLACA FISICA
 #define ID_AEROGERADOR  "2" 
 
@@ -143,12 +142,13 @@ void iniciar_rede(void) {
     esp_wifi_start();
 }
 
-void enviar_dados_mqtt(float alpha, float beta, float theta, int gamma, float pt, bool invertido) {
+
+void enviar_dados_mqtt(float alpha, float beta, float theta, int gamma, float pt) {
     if (mqtt_client != NULL) {
         char payload[150];
         snprintf(payload, sizeof(payload), 
-                 "{\"torre\":%.2f, \"biruta\":%.2f, \"relativo\":%.2f, \"pa\":%d, \"potencia\":%.2f, \"invertido\":%d}",
-                 alpha, beta, theta, gamma, pt, invertido ? 1 : 0);
+                 "{\"torre\":%.2f, \"biruta\":%.2f, \"relativo\":%.2f, \"pa\":%d, \"potencia\":%.2f}",
+                 alpha, beta, theta, gamma, pt);
         
         esp_mqtt_client_publish(mqtt_client, TOPIC_PUB, payload, 0, 0, 0);
         ESP_LOGI(TAG, "Telemetria enviada para [%s]: %s", TOPIC_PUB, payload);

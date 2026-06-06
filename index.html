@@ -182,10 +182,6 @@
                         <div class="label">Potência p(t)</div>
                         <div class="valor"><span id="valor_potencia">--</span> W</div>
                     </div>
-                    <div class="dado-box" style="grid-column: span 1;">
-                        <div class="label">Estado</div>
-                        <div class="valor" id="valor_invertido" style="font-size: 1.2rem; color: #3b82f6;">--</div>
-                    </div>
                 </div>
 
                 <div class="graficos-container">
@@ -207,7 +203,7 @@
         const idAerogerador = urlParams.get('id') || "2"; // Usando 2 como padrão
         console.log("[SISTEMA] Inicializando Painel. Aerogerador ID:", idAerogerador);
 
-        // Conecta ao servidor Node.js local (em vez da USP diretamente)
+        // Conecta ao servidor Node.js local
         const socket = io();
         let isManual = false; 
 
@@ -264,9 +260,6 @@
                 if (payload.relativo !== undefined) document.getElementById("valor_theta").innerText = payload.relativo.toFixed(1);
                 if (payload.pa !== undefined) document.getElementById("valor_gamma").innerText = payload.pa;
                 if (payload.potencia !== undefined) document.getElementById("valor_potencia").innerText = payload.potencia.toFixed(2);
-                
-                const estado = payload.invertido === 1 ? "Invertido" : "Normal";
-                document.getElementById("valor_invertido").innerText = estado;
 
                 const agora = new Date();
                 chartData.labels.push(`${agora.getHours().toString().padStart(2, '0')}:${agora.getMinutes().toString().padStart(2, '0')}:${agora.getSeconds().toString().padStart(2, '0')}`);
@@ -297,7 +290,6 @@
                 btn.innerText = "Automático (Ativo)"; btn.classList.remove("manual");
             }
             
-            // Envia para o Node.js repassar para a USP
             socket.emit('enviar_comando', { 
                 id: idAerogerador, 
                 payload: JSON.stringify({ modo_manual: isManual ? 1 : 0 }) 

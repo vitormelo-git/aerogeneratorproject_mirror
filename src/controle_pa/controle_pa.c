@@ -66,7 +66,7 @@ void calcular_potencia(int vento_pct, int angulo) {
     potencia_atual = fator_vento * 15.5 * eficiencia; 
 }
 
-void processar_controle_pa(bool invertido) {
+void processar_controle_pa(void) {
     int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
     int vento_pct = map(vento_raw, 0, 4095, 0, 100);
     int alvo_base;
@@ -79,17 +79,15 @@ void processar_controle_pa(bool invertido) {
     alvo_base_memoria = alvo_base; 
     calcular_potencia(vento_pct, angulo_atual);
 
-    int alvo_real = invertido ? (180 - alvo_base) : alvo_base;
-    
-    if (alvo_real != angulo_atual) {
-        printf("[AUTO-PA] Vento %d%% | Movendo Pa para: %d graus (Inv: %s)\n", 
-                vento_pct, alvo_real, invertido ? "SIM" : "NAO");
+    if (alvo_base != angulo_atual) {
+        printf("[AUTO-PA] Vento %d%% | Movendo Pa para: %d graus\n", 
+                vento_pct, alvo_base);
         
         int passos = 50; 
         int delay_ms = 1000 / passos; 
 
         for (int i = 1; i <= passos; i++) {
-            int ang_temp = map(i, 0, passos, angulo_atual, alvo_real);
+            int ang_temp = map(i, 0, passos, angulo_atual, alvo_base);
             if(ang_temp < 0) ang_temp = 0;
             if(ang_temp > 180) ang_temp = 180;
 
@@ -98,7 +96,7 @@ void processar_controle_pa(bool invertido) {
             ledc_update_duty(LEDC_MODE, LEDC_CHANNEL);
             vTaskDelay(pdMS_TO_TICKS(delay_ms)); 
         }
-        angulo_atual = alvo_real;
+        angulo_atual = alvo_base;
     } else {
         // Se nao moveu, loga apenas de forma espaçada para não poluir demais
         // (Será compensado pelo envio de 5s da main)
