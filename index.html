@@ -29,7 +29,7 @@
             margin: 0;
         }
 
-        /* --- CABEÇALHO --- */
+        /*CABEÇALHO*/
         header {
             display: flex;
             align-items: center;
@@ -50,7 +50,7 @@
         }
         .btn-voltar:hover { background-color: var(--primary-color); color: #fff; }
 
-        /* --- DASHBOARD --- */
+        /*DASHBOARD*/
         .dashboard-container {
             display: grid;
             grid-template-columns: 350px 1fr;
@@ -72,7 +72,7 @@
             margin-bottom: 20px; color: var(--primary-color); font-size: 1.2rem;
         }
 
-        /* --- CONTROLES --- */
+        /*CONTROLES*/
         .btn {
             width: 100%; padding: 12px; font-size: 15px; font-weight: bold; color: white;
             border: none; border-radius: 8px; cursor: pointer; transition: 0.3s;
@@ -89,7 +89,7 @@
         .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
         .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
 
-        /* --- TELEMETRIA --- */
+        /*TELEMETRIA*/
         .telemetria-grid {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
             gap: 15px; margin-bottom: 25px;
@@ -196,20 +196,16 @@
     <script src="/socket.io/socket.io.js"></script>
     
     <script>
-        // ==========================================
-        // 1. CONFIGURAÇÃO SOCKET.IO (CONEXÃO LOCAL)
-        // ==========================================
+        //CONFIGURAÇÃO SOCKET.IO (CONEXÃO LOCAL)
         const urlParams = new URLSearchParams(window.location.search);
         const idAerogerador = urlParams.get('id') || "2"; // Usando 2 como padrão
         console.log("[SISTEMA] Inicializando Painel. Aerogerador ID:", idAerogerador);
 
-        // Conecta ao servidor Node.js local
+        //Conecta ao servidor Node.js local
         const socket = io();
         let isManual = false; 
 
-        // ==========================================
-        // 2. CONFIGURAÇÃO DOS GRÁFICOS
-        // ==========================================
+        //CONFIGURAÇÃO DOS GRÁFICOS
         const maxDataPoints = 30;
         const chartData = { labels: [], alpha: [], beta: [], theta: [], gamma: [], potencia: [] };
         const commonOptions = {
@@ -242,16 +238,14 @@
             options: { ...commonOptions, plugins: { title: { display: true, text: 'Curva de Potência (W)' } } }
         });
 
-        // ==========================================
-        // 3. RECEBIMENTO DOS DADOS (VIA NODE.JS)
-        // ==========================================
+        //RECEBIMENTO DOS DADOS (VIA NODE.JS)
         socket.on('connect', () => {
             console.log(`[WEB] Conectado ao Servidor Node! Escutando placa ID: ${idAerogerador}`);
         });
 
-        // Escuta o evento 'telemetria' disparado pelo index.js
+        //Escuta o evento 'telemetria' disparado pelo index.js
         socket.on('telemetria', (msg) => {
-            // Só atualiza a tela se o dado for do aerogerador que estamos monitorando
+            //Só atualiza a tela se o dado for do aerogerador que estamos monitorando
             if (msg.id === idAerogerador) {
                 const payload = msg.dados;
                 
@@ -278,9 +272,8 @@
             }
         });
 
-        // ==========================================
-        // 4. ENVIO DE COMANDOS (VIA NODE.JS)
-        // ==========================================
+        //ENVIO DE COMANDOS (VIA NODE.JS)
+
         function alternarModo() {
             isManual = !isManual;
             const btn = document.getElementById("btn_modo");

@@ -15,6 +15,7 @@ float comando_angulo_gerador = 0.0;
 float comando_angulo_helice = 0.0;
 bool novo_comando_recebido = false;
 bool modo_manual = false; 
+bool flag_calibrar = false; // <-- Nova Flag de Calibração!
 
 void app_main(void){
     ESP_LOGI(TAG1 ,"Iniciando sistema de inclinacao da pá...");
@@ -32,10 +33,16 @@ void app_main(void){
     const TickType_t intervalo_mqtt = pdMS_TO_TICKS(10000); 
 
     while(1){
-        // 1. Obtém o ângulo dinâmico do vento (Yaw Error)
+        // --- 1. VERIFICA COMANDO DE CALIBRAÇÃO ---
+        if (flag_calibrar) {
+            ESP_LOGW("MAIN", "Executando calibração dos sensores de ângulo...");
+            calibrar_sensores();
+            flag_calibrar = false; // Abaixa a bandeira após calibrar
+        }
+
+        // --- 2. FÍSICA E ALINHAMENTO ---
         float theta_atual = obter_theta_relativo();
         
-        // 2. Injeta na pá e atualiza o cálculo de potência (Independente do modo)
         atualizar_angulo_relativo_pa(theta_atual);
         atualizar_calculo_potencia();
         
@@ -58,7 +65,7 @@ void app_main(void){
             processar_controle_pa();
         }
 
-        // == TELEMETRIA ==
+        // --- 3. TELEMETRIA ---
         float alpha = angulo_torre;
         float beta  = angulo_biruta;
         float theta = theta_atual; 

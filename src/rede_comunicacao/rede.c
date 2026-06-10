@@ -14,9 +14,7 @@
 #include "cJSON.h" 
 #include "rede.h"
 
-// ==========================================
 // CONFIGURAÇÕES DA REDE E DA PLACA
-// ==========================================
 #define WIFI_SSID       "AndroidAP6B06"
 #define WIFI_PASS       "qlwx2206"
 #define BROKER_URI          "mqtt://igbt.eesc.usp.br:1883"
@@ -35,10 +33,10 @@ extern float comando_angulo_gerador;
 extern float comando_angulo_helice;
 extern bool novo_comando_recebido;
 extern bool modo_manual;
+extern bool flag_calibrar; 
 
-// ==========================================
+
 // TRATAMENTO DE EVENTOS MQTT E FILTRAGEM JSON
-// ==========================================
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data) {
     esp_mqtt_event_handle_t event = event_data;
     
@@ -54,7 +52,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             sprintf(json_local, "{\"id\":%d, \"local\":\"%s\"}", ID_AEROGERADOR, LOCAL_AEROGERADOR);
             esp_mqtt_client_publish(client, "aerogerador/local", json_local, 0, 1, 1); 
             
-            ESP_LOGI(TAG, "Localizacao estatica (%s) publicada com Retain.", LOCAL_AEROGERADOR);
+            ESP_LOGI(TAG, "📍 Localizacao estatica (%s) publicada com Retain.", LOCAL_AEROGERADOR);
             break;
             
         case MQTT_EVENT_DATA:
@@ -77,6 +75,13 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                         if (modo != NULL) {
                             modo_manual = (modo->valueint == 1);
                             ESP_LOGI(TAG, "   └─ Transicionado para o Modo: %s", modo_manual ? "MANUAL" : "AUTOMATICO");
+                        }
+
+                        // Extrai o comando de calibração
+                        cJSON *cmd_calibrar = cJSON_GetObjectItem(root, "calibrar");
+                        if (cmd_calibrar != NULL && cmd_calibrar->valueint == 1) {
+                            flag_calibrar = true;
+                            ESP_LOGW(TAG, "   └─ Comando de CALIBRACAO (Zero-Set) recebido!");
                         }
                         
                         // Extrai alteração de Ângulos
@@ -162,9 +167,8 @@ void iniciar_rede(void) {
     esp_mqtt_client_start(client);
 }
 
-// ==========================================
 // FUNÇÃO DE ENVIO DE TELEMETRIA
-// ==========================================
+
 void enviar_dados_mqtt(float torre, float biruta, float relativo, int pa, float potencia) {
     char json_dados[200]; 
     
@@ -174,6 +178,6 @@ void enviar_dados_mqtt(float torre, float biruta, float relativo, int pa, float 
     // Publica no canal único de telemetria
     esp_mqtt_client_publish(client, "aerogerador", json_dados, 0, 1, 0); 
     
-    // PRINT RESTAURADO: Mostra no terminal o pacote exato enviado a cada 10 segundos
+    // Mostra no terminal o pacote exato enviado a cada envio
     ESP_LOGI(TAG, "[TELEMETRIA] Publicado em 'aerogerador': %s", json_dados);
 }

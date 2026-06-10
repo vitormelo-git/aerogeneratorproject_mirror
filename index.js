@@ -13,9 +13,9 @@ const mqttClient = mqtt.connect('mqtt://igbt.eesc.usp.br:1883', {
 });
 
 mqttClient.on('connect', () => {
-    console.log("🟢 [MQTT] Conectado ao broker da USP com sucesso!");
+    console.log("[MQTT] Conectado ao broker da USP com sucesso!");
     mqttClient.subscribe('aerogerador');
-    mqttClient.subscribe('aerogerador/local'); // Inscrição no novo canal estático
+    mqttClient.subscribe('aerogerador/local'); //Inscrição no novo canal estático
 });
 
 mqttClient.on('message', (topic, message) => {
