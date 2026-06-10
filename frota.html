@@ -4,193 +4,58 @@
     <meta charset="UTF-8">
     <title>Frota | Supervisório de Aerogeradores</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            --bg-app: #F3F4F6;
-            --bg-sidebar: #111827;
-            --bg-card: #FFFFFF;
-            
-            --text-main: #1F2937;
-            --text-muted: #6B7280;
-            --text-light: #F9FAFB;
-            
-            --primary: #2563EB;
-            --success: #10B981;
-            --danger: #EF4444;
-            --border-color: #E5E7EB;
-            
-            --radius: 10px;
-            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --bg-app: #F3F4F6; --bg-sidebar: #111827; --bg-card: #FFFFFF;
+            --text-main: #1F2937; --text-muted: #6B7280; --text-light: #F9FAFB;
+            --primary: #2563EB; --success: #10B981; --danger: #EF4444; --border-color: #E5E7EB;
+            --radius: 10px; --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
         }
-
-        body { 
-            font-family: 'Inter', sans-serif; 
-            margin: 0; 
-            display: flex;
-            height: 100vh;
-            background-color: var(--bg-app);
-            color: var(--text-main);
-            overflow: hidden;
-        }
-
-        /* --- SIDEBAR --- */
-        .sidebar {
-            width: 260px;
-            background-color: var(--bg-sidebar);
-            color: var(--text-light);
-            display: flex;
-            flex-direction: column;
-            padding: 20px 0;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-            z-index: 10;
-        }
-
-        .sidebar-header {
-            padding: 0 20px 20px 20px;
-            border-bottom: 1px solid #374151;
-            margin-bottom: 20px;
-            text-align: center;
-        }
-
-        .sidebar-header img { width: 60px; border-radius: 8px; margin-bottom: 10px; }
-        .sidebar-header h2 { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: 0.5px;}
+        body { font-family: 'Inter', sans-serif; margin: 0; display: flex; height: 100vh; background-color: var(--bg-app); color: var(--text-main); overflow: hidden;}
+        .sidebar { width: 260px; background-color: var(--bg-sidebar); color: var(--text-light); display: flex; flex-direction: column; padding: 20px 0; box-shadow: 2px 0 10px rgba(0,0,0,0.1); z-index: 10; }
+        .sidebar-header { padding: 0 20px 20px 20px; border-bottom: 1px solid #374151; margin-bottom: 20px; text-align: center; }
+        .sidebar-header h2 { margin: 0; font-size: 1.2rem; font-weight: 600; }
         .sidebar-header p { margin: 5px 0 0 0; font-size: 0.8rem; color: #9CA3AF; }
-
-        .nav-link {
-            padding: 12px 20px;
-            color: #D1D5DB;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            font-weight: 500;
-            transition: 0.2s;
-            border-left: 4px solid transparent;
-        }
-
-        .nav-link.active {
-            background-color: #1F2937;
-            color: white;
-            border-left: 4px solid var(--primary);
-        }
-
-        /* --- CONTEÚDO PRINCIPAL --- */
-        .main-content {
-            flex: 1;
-            padding: 30px 40px;
-            overflow-y: auto;
-        }
-
-        .top-header {
-            margin-bottom: 40px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 20px;
-        }
-
+        .nav-link { padding: 12px 20px; color: #D1D5DB; text-decoration: none; display: flex; align-items: center; font-weight: 500; border-left: 4px solid transparent; }
+        .nav-link.active { background-color: #1F2937; color: white; border-left: 4px solid var(--primary); }
+        .main-content { flex: 1; padding: 30px 40px; overflow-y: auto; }
+        .top-header { margin-bottom: 40px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; }
         .top-header h1 { margin: 0; font-size: 1.8rem; font-weight: 700; color: #111827; }
         .top-header p { margin: 5px 0 0 0; color: var(--text-muted); }
-
-        /* --- GRID DE ATIVOS (FROTA) --- */
-        .grid-frota {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 25px;
-        }
-
-        #msg-vazio {
-            grid-column: 1 / -1;
-            text-align: center;
-            padding: 40px;
-            color: var(--text-muted);
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            border: 1px dashed #9CA3AF;
-        }
-
-        /* --- ESTILO DO CARD DO AEROGERADOR --- */
-        .card-aerogerador {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border-color);
-            border-top: 4px solid var(--primary);
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.2s;
-        }
-
-        .card-aerogerador:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        }
-
-        .card-header {
-            padding: 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
+        .grid-frota { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+        #msg-vazio { grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted); background: var(--bg-card); border-radius: var(--radius); border: 1px dashed #9CA3AF; }
+        .card-aerogerador { background: var(--bg-card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border-color); border-top: 4px solid var(--primary); display: flex; flex-direction: column; transition: transform 0.2s; }
+        .card-aerogerador:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .card-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
         .card-header h3 { margin: 0; font-size: 1.2rem; color: #111827; }
-
-        .card-body {
-            padding: 20px;
-            flex: 1;
-        }
-
+        .card-body { padding: 20px; flex: 1; }
         .card-body p { margin: 0 0 10px 0; font-size: 0.95rem; color: var(--text-muted); }
         .card-body strong { color: var(--text-main); }
-
-        .btn-acessar {
-            display: block;
-            text-align: center;
-            background-color: #F3F4F6;
-            color: var(--primary);
-            text-decoration: none;
-            padding: 12px;
-            font-weight: 600;
-            border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
-            transition: 0.2s;
-        }
-
+        .btn-acessar { display: block; text-align: center; background-color: #F3F4F6; color: var(--primary); text-decoration: none; padding: 12px; font-weight: 600; border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
         .btn-acessar:hover { background-color: var(--primary); color: white; }
-
-        /* --- STATUS LED --- */
         .status-container { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-        
-        .led {
-            width: 12px; height: 12px; border-radius: 50%;
-            display: inline-block;
-        }
-        
+        .led { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
         .led.online { background-color: var(--success); box-shadow: 0 0 8px var(--success); animation: pulse 2s infinite; }
-        .led.offline { background-color: var(--danger); box-shadow: none; animation: none; }
-        
+        .led.offline { background-color: var(--danger); }
         .text-online { color: var(--success); }
         .text-offline { color: var(--danger); }
-
         @keyframes pulse {
             0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
             70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
             100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
         }
-
     </style>
 </head>
 <body>
 
     <aside class="sidebar">
         <div class="sidebar-header">
-            <img src="ANGLE.svg" alt="Logo" onerror="this.style.display='none'">
             <h2>Supervisório IoT</h2>
             <p>Visão Global</p>
         </div>
-        
         <a href="#" class="nav-link active">🏭 Frota de Ativos</a>
-        <a href="#" class="nav-link">⚙️ Configurações de Rede</a>
     </aside>
 
     <main class="main-content">
@@ -207,31 +72,27 @@
     <script src="/socket.io/socket.io.js"></script>
     
     <script>
-        // ==========================================
-        // 1. CONEXÃO COM O NODE.JS (PONTE)
-        // ==========================================
         const socket = io();
-        
         const grid = document.getElementById('grid-frota');
         const msgVazio = document.getElementById('msg-vazio');
         let dispositivos = {};
 
-        socket.on('connect', () => {
-            console.log("[WEB] Conectado ao Servidor Node! Escutando frota.");
-        });
-
-        // ==========================================
-        // 2. LÓGICA DE RECEBIMENTO (AUTO-DISCOVERY)
-        // ==========================================
+        // Escuta Telemetria (Roda o tempo todo)
         socket.on('telemetria', (msg) => {
-            // O Node.js já nos entrega o ID cortadinho e pronto no 'msg.id'
             const id_recebido = msg.id;
             atualizarDispositivo(id_recebido);
         });
 
-        // ==========================================
-        // 3. ATUALIZAÇÃO E CRIAÇÃO DOS CARDS
-        // ==========================================
+        // Escuta Localização Estática (Surgirá via evento retido MQTT)
+        socket.on('localizacao', (msg) => {
+            const labelLocal = document.getElementById(`local-txt-${msg.id}`);
+            if (labelLocal) {
+                labelLocal.innerText = msg.local;
+                labelLocal.style.fontStyle = 'normal';
+                labelLocal.style.color = '#1F2937';
+            }
+        });
+
         function atualizarDispositivo(id) {
             const momentoAtual = Date.now();
 
@@ -253,8 +114,6 @@
         }
 
         function criarCardHTML(id) {
-            console.log("Novo Ativo detectado! ID:", id);
-            
             const card = document.createElement('div');
             card.className = 'card-aerogerador';
             card.id = 'card-' + id;
@@ -272,7 +131,7 @@
                 </div>
                 <div class="card-body">
                     <p><strong>Identificador:</strong> Unidade #${id}</p>
-                    <p><strong>Local:</strong> Planta USP - EESC</p>
+                    <p><strong>Local:</strong> <span id="local-txt-${id}" style="font-style: italic; color: #9CA3AF;">Carregando via rede...</span></p>
                     <p><strong>Comunicação:</strong> Proxy Node.js ativo</p>
                 </div>
                 <a href="index.html?id=${id}" class="btn-acessar">Abrir Painel de Controle →</a>
@@ -281,23 +140,17 @@
             grid.appendChild(card);
         }
 
-        // ==========================================
-        // 4. WATCHDOG TIMER (Monitor de Queda)
-        // ==========================================
+        // Watchdog de Queda
         setInterval(function() {
             const momentoAtual = Date.now();
-            
             for (const id in dispositivos) {
-                // Se passou mais de 15 segundos sem enviar telemetria, marca como offline
                 if (momentoAtual - dispositivos[id] > 15000) {
                     const textoStatus = document.getElementById('status-txt-' + id);
                     const ledStatus = document.getElementById('status-led-' + id);
-                    
                     if (textoStatus && textoStatus.innerText !== "Offline") {
                         textoStatus.innerText = "Offline";
                         textoStatus.className = "text-offline";
                         ledStatus.className = "led offline";
-                        console.warn(`[ALERTA] Aerogerador ${id} parou de comunicar.`);
                     }
                 }
             }

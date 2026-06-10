@@ -32,6 +32,12 @@ void app_main(void){
     const TickType_t intervalo_mqtt = pdMS_TO_TICKS(10000); 
 
     while(1){
+        // 1. Obtém o ângulo dinâmico do vento (Yaw Error)
+        float theta_atual = obter_theta_relativo();
+        
+        // 2. Injeta na pá e atualiza o cálculo de potência (Independente do modo)
+        atualizar_angulo_relativo_pa(theta_atual);
+        atualizar_calculo_potencia();
         
         if (modo_manual) {
             // == MODO MANUAL ==
@@ -55,7 +61,7 @@ void app_main(void){
         // == TELEMETRIA ==
         float alpha = angulo_torre;
         float beta  = angulo_biruta;
-        float theta = obter_theta_relativo(); 
+        float theta = theta_atual; 
         int   gamma = obter_angulo_atual_pa();
         float pt    = obter_potencia();
 

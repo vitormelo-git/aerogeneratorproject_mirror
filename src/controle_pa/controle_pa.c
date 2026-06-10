@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
+#include <math.h> 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/adc.h"
@@ -19,6 +20,7 @@
 static int angulo_atual = 45;       
 static int alvo_base_memoria = 45;  
 static float potencia_atual = 0.0;  
+static float angulo_relativo_atual = 0.0; 
 
 long map(long x, long in_min, long in_max, long out_min, long out_max) {
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
@@ -50,20 +52,34 @@ void iniciar_controle_pa(void) {
     printf("[SERVO PA] Inicializado no GPIO %d (50Hz)\n", PINO_SERVO);
 }
 
-void calcular_potencia(int vento_pct, int angulo) {
-    int angulo_efetivo = angulo > 90 ? (180 - angulo) : angulo;
-    float eficiencia = 0.0;
-    
-    if (angulo_efetivo <= 15) {
-        eficiencia = (float)angulo_efetivo / 15.0; 
-    } 
-    else if (angulo_efetivo <= 90) {
-        eficiencia = (90.0 - (float)angulo_efetivo) / 75.0; 
-    }
+void atualizar_angulo_relativo_pa(float theta) {
+    angulo_relativo_atual = theta;
+}
 
-    if (eficiencia < 0) eficiencia = 0.0;
-    float fator_vento = ((float)vento_pct * (float)vento_pct) / 100.0; 
-    potencia_atual = fator_vento * 15.5 * eficiencia; 
+void calcular_potencia(int vento_pct, int angulo_pa) {
+    float v_norm = (float)vento_pct / 100.0;
+    float fator_vento = v_norm * v_norm * v_norm; 
+
+    float eficiencia_pa = 0.0;
+    if (angulo_pa <= 15) {
+        eficiencia_pa = (float)angulo_pa / 15.0; 
+    } 
+    else if (angulo_pa <= 90) {
+        float erro_pa = ((float)angulo_pa - 15.0) / 75.0;
+        eficiencia_pa = 1.0 - (erro_pa * erro_pa); 
+    }
+    if (eficiencia_pa < 0.0) eficiencia_pa = 0.0;
+
+    float radianos = angulo_relativo_atual * M_PI / 180.0;
+    float fator_yaw = pow(cos(radianos), 2); 
+
+    potencia_atual = 15.5 * fator_vento * eficiencia_pa * fator_yaw;
+}
+
+void atualizar_calculo_potencia(void) {
+    int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
+    int vento_pct = map(vento_raw, 0, 4095, 0, 100);
+    calcular_potencia(vento_pct, angulo_atual);
 }
 
 void processar_controle_pa(void) {
@@ -77,7 +93,6 @@ void processar_controle_pa(void) {
     else alvo_base = alvo_base_memoria; 
 
     alvo_base_memoria = alvo_base; 
-    calcular_potencia(vento_pct, angulo_atual);
 
     if (alvo_base != angulo_atual) {
         printf("[AUTO-PA] Vento %d%% | Movendo Pa para: %d graus\n", 
@@ -98,8 +113,6 @@ void processar_controle_pa(void) {
         }
         angulo_atual = alvo_base;
     } else {
-        // Se nao moveu, loga apenas de forma espaçada para não poluir demais
-        // (Será compensado pelo envio de 5s da main)
         vTaskDelay(pdMS_TO_TICKS(50)); 
     }
 }
@@ -125,10 +138,6 @@ void mover_pa_manual(int angulo_alvo) {
             vTaskDelay(pdMS_TO_TICKS(delay_ms)); 
         }
         angulo_atual = angulo_alvo;
-        
-        int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
-        int vento_pct = map(vento_raw, 0, 4095, 0, 100);
-        calcular_potencia(vento_pct, angulo_atual);
-        printf("[MANUAL-PA] Movimento concluido. Estimativa de Potencia: %.2f W\n", potencia_atual);
+        printf("[MANUAL-PA] Movimento concluido.\n");
     }
 }

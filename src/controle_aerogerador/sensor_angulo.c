@@ -5,13 +5,11 @@
 #include "driver/i2c.h"
 #include "driver/gpio.h"
 #include "esp_rom_sys.h"
-#include "SENSOR_ANGULO.H" 
+#include "sensor_angulo.h" 
 
-// --- PINOS I2C - SENSOR 1 (TORRE) ---
 #define I2C_0_SDA           21 
 #define I2C_0_SCL           22 
 
-// --- PINOS I2C - SENSOR 2 (BIRUTA) ---
 #define I2C_1_SDA           18 
 #define I2C_1_SCL           19 
 
@@ -33,7 +31,6 @@ static float theta_relativo = 0.0;
 static int etapa_motor = 0; 
 static float angulo_torre_atual = 0.0; 
 
-// --- VARIÁVEIS DE CALIBRAÇÃO (OFFSETS) ---
 static float offset_torre = 0.0;
 static float offset_biruta = 0.0;
 
@@ -127,24 +124,29 @@ void calibrar_sensores(void) {
     }
 }
 
-// --- FUNÇÃO DE CONTROLE LIMPA (SEM INVERSÃO) ---
+float obter_theta_relativo(void) { 
+    float torre = obter_angulo_torre_atual();
+    float biruta = obter_angulo_biruta_atual();
+    
+    if (torre < 0 || biruta < 0) return theta_relativo; 
+
+    float diferenca = biruta - torre;
+
+    if (diferenca > 180.0) diferenca -= 360.0;
+    else if (diferenca < -180.0) diferenca += 360.0;
+
+    theta_relativo = diferenca;
+    return theta_relativo; 
+}
+
 void controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     *angulo_torre = obter_angulo_torre_atual();
     *angulo_biruta = obter_angulo_biruta_atual();
 
     if (*angulo_torre < 0 || *angulo_biruta < 0) return; 
     
-    float val_torre = *angulo_torre;
-    float val_biruta = *angulo_biruta;
-    float diferenca = val_biruta - val_torre;
+    float diferenca = obter_theta_relativo();
 
-    // Mantém a lógica do caminho mais curto (-180 a +180)
-    if (diferenca > 180.0) diferenca -= 360.0;
-    else if (diferenca < -180.0) diferenca += 360.0;
-
-    theta_relativo = diferenca;
-
-    // Zona morta para não ficar balançando à toa
     if (diferenca > -30.0 && diferenca < 30.0) {
         return; 
     }
@@ -172,8 +174,6 @@ void controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     gpio_set_level(PINO_MOTOR_1, 0); gpio_set_level(PINO_MOTOR_2, 0);
     gpio_set_level(PINO_MOTOR_3, 0); gpio_set_level(PINO_MOTOR_4, 0);
 }
-
-float obter_theta_relativo(void) { return theta_relativo; }
 
 void mover_torre_manual(float angulo_alvo) {
     angulo_torre_atual = obter_angulo_torre_atual();
