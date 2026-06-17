@@ -29,10 +29,10 @@ mqttClient.on('message', (topic, message) => {
         else if (topic === 'aerogerador/local') {
             // Roteia a localização estática de forma separada
             io.emit('localizacao', { id: idRecebido, local: payload.local });
-            console.log(`📍 [REDE] Mapeamento: ID ${idRecebido} está em -> ${payload.local}`);
+            console.log(` [REDE] Mapeamento: ID ${idRecebido} está em -> ${payload.local}`);
         }
     } catch (erro) {
-        console.error("❌ Erro ao processar mensagem MQTT:", erro.message);
+        console.error(" Erro ao processar mensagem MQTT:", erro.message);
     }
 });
 
@@ -42,16 +42,16 @@ io.on('connection', (socket) => {
             let dados = JSON.parse(comandoRecebido.payload);
             dados.id = parseInt(comandoRecebido.id);
             mqttClient.publish('aerogerador/comandos', JSON.stringify(dados));
-            console.log(`🚀 [PONTE] Comando enviado:`, dados);
+            console.log(` [PONTE] Comando enviado:`, dados);
         } catch (e) {
-            console.error("❌ Erro ao enviar comando:", e);
+            console.error(" Erro ao enviar comando:", e);
         }
     });
 });
 
 http.listen(3000, () => {
     console.log("\n=========================================");
-    console.log("🚀 Servidor Ponte iniciado com sucesso!");
-    console.log("👉 Visão da Frota:    http://localhost:3000/frota.html");
+    console.log("Servidor Ponte iniciado com sucesso!");
+    console.log("Visão da Frota:    http://localhost:3000/frota.html");
     console.log("=========================================\n");
 });
