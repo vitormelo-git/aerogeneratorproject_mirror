@@ -23,7 +23,7 @@
 
 // IDENTIFICAÇÃO DESTA UNIDADE FÍSICA
 #define ID_AEROGERADOR      2  
-#define LOCAL_AEROGERADOR   "Planta USP - EESC" 
+#define LOCAL_AEROGERADOR   "Casa do João" 
 
 static const char *TAG = "REDE_MQTT";
 esp_mqtt_client_handle_t client;
@@ -44,8 +44,11 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         case MQTT_EVENT_CONNECTED:
             ESP_LOGI(TAG, "Conectado ao Broker MQTT da USP!");
             
-            // 1. Assina o canal de comandos da frota
+            // 1. Assina o canal de comandos da interface web (Node.js)
             esp_mqtt_client_subscribe(client, "aerogerador/comandos", 0);
+
+            // ---> NOVO: Assina o canal exclusivo de controle manual (Mosquitto/Terminal)
+            esp_mqtt_client_subscribe(client, "aerogerador/controle", 0);
             
             // 2. Envia a localização ESTÁTICA apenas UMA vez (com flag Retain = 1)
             char json_local[150];
@@ -56,7 +59,10 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             break;
             
         case MQTT_EVENT_DATA:
-            if (strncmp(event->topic, "aerogerador/comandos", event->topic_len) == 0) {
+            // ---> NOVO: Filtra para processar se o tópico for 'comandos' OU 'controle'
+            if ((strncmp(event->topic, "aerogerador/comandos", event->topic_len) == 0) || 
+                (strncmp(event->topic, "aerogerador/controle", event->topic_len) == 0)) {
+                
                 char *json_str = malloc(event->data_len + 1);
                 memcpy(json_str, event->data, event->data_len);
                 json_str[event->data_len] = '\0';
@@ -68,7 +74,9 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                     // FILTRO DE FROTA: A placa SÓ processa se o "id" do JSON for igual ao dela
                     if (id_item != NULL && id_item->valueint == ID_AEROGERADOR) {
                         
-                        ESP_LOGW(TAG, "📥 [COMANDO] Mensagem recebida via MQTT para esta unidade (#%d)!", ID_AEROGERADOR);
+                        // Printa no log qual foi o tópico que enviou a ordem (opcional, mas ótimo para debug)
+                        ESP_LOGW(TAG, "📥 [COMANDO] Mensagem recebida via MQTT (%.*s) para esta unidade (#%d)!", 
+                                 event->topic_len, event->topic, ID_AEROGERADOR);
                         
                         // Extrai alteração de Modo de Operação
                         cJSON *modo = cJSON_GetObjectItem(root, "modo_manual");

@@ -27,7 +27,7 @@ mqttClient.on('message', (topic, message) => {
             io.emit('telemetria', { id: idRecebido, dados: payload });
         } 
         else if (topic === 'aerogerador/local') {
-            // Roteia a localização estática de forma separada
+            //Roteia a localização estática de forma separada
             io.emit('localizacao', { id: idRecebido, local: payload.local });
             console.log(` [REDE] Mapeamento: ID ${idRecebido} está em -> ${payload.local}`);
         }
