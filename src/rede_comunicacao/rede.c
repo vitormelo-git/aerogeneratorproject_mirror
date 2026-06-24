@@ -22,7 +22,7 @@
 #define BROKER_PASS         "w800btplus"
 
 // IDENTIFICAÇÃO DESTA UNIDADE FÍSICA
-#define ID_AEROGERADOR      2  
+#define ID_AEROGERADOR      1  
 #define LOCAL_AEROGERADOR   "Casa do João" 
 
 static const char *TAG = "REDE_MQTT";
@@ -32,9 +32,12 @@ esp_mqtt_client_handle_t client;
 extern float comando_angulo_gerador;
 extern float comando_angulo_helice;
 extern bool novo_comando_recebido;
-extern bool modo_manual;
 extern bool flag_calibrar; 
 
+// --- VARIÁVEIS DO SISTEMA DE ESTADOS ---
+extern int modo_operacao;
+extern float velocidade_externa;
+extern float angulo_externo;
 
 // TRATAMENTO DE EVENTOS MQTT E FILTRAGEM JSON
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data) {
@@ -44,13 +47,14 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
         case MQTT_EVENT_CONNECTED:
             ESP_LOGI(TAG, "Conectado ao Broker MQTT da USP!");
             
-            // 1. Assina o canal de comandos da interface web (Node.js)
+            // 1. Assina os canais de comando e controle do seu aerogerador
             esp_mqtt_client_subscribe(client, "aerogerador/comandos", 0);
-
-            // ---> NOVO: Assina o canal exclusivo de controle manual (Mosquitto/Terminal)
             esp_mqtt_client_subscribe(client, "aerogerador/controle", 0);
             
-            // 2. Envia a localização ESTÁTICA apenas UMA vez (com flag Retain = 1)
+            // 2. Assina o canal de dados climáticos do outro grupo
+            esp_mqtt_client_subscribe(client, "climatic", 0); 
+            
+            // 3. Envia a localização ESTÁTICA
             char json_local[150];
             sprintf(json_local, "{\"id\":%d, \"local\":\"%s\"}", ID_AEROGERADOR, LOCAL_AEROGERADOR);
             esp_mqtt_client_publish(client, "aerogerador/local", json_local, 0, 1, 1); 
@@ -59,7 +63,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             break;
             
         case MQTT_EVENT_DATA:
-            // ---> NOVO: Filtra para processar se o tópico for 'comandos' OU 'controle'
+            // --- SE FOR MENSAGEM DE COMANDO DO SEU GRUPO ---
             if ((strncmp(event->topic, "aerogerador/comandos", event->topic_len) == 0) || 
                 (strncmp(event->topic, "aerogerador/controle", event->topic_len) == 0)) {
                 
@@ -71,18 +75,16 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                 if (root != NULL) {
                     cJSON *id_item = cJSON_GetObjectItem(root, "id");
                     
-                    // FILTRO DE FROTA: A placa SÓ processa se o "id" do JSON for igual ao dela
+                    // FILTRO DE FROTA (Só aceita se o ID bater)
                     if (id_item != NULL && id_item->valueint == ID_AEROGERADOR) {
                         
-                        // Printa no log qual foi o tópico que enviou a ordem (opcional, mas ótimo para debug)
-                        ESP_LOGW(TAG, "📥 [COMANDO] Mensagem recebida via MQTT (%.*s) para esta unidade (#%d)!", 
-                                 event->topic_len, event->topic, ID_AEROGERADOR);
+                        ESP_LOGW(TAG, "📥 [COMANDO] Tópico (%.*s) para a unidade #%d", event->topic_len, event->topic, ID_AEROGERADOR);
                         
-                        // Extrai alteração de Modo de Operação
-                        cJSON *modo = cJSON_GetObjectItem(root, "modo_manual");
+                        // Extrai alteração de Modo de Operação (Numérico)
+                        cJSON *modo = cJSON_GetObjectItem(root, "modo_operacao");
                         if (modo != NULL) {
-                            modo_manual = (modo->valueint == 1);
-                            ESP_LOGI(TAG, "   └─ Transicionado para o Modo: %s", modo_manual ? "MANUAL" : "AUTOMATICO");
+                            modo_operacao = modo->valueint;
+                            ESP_LOGI(TAG, "   └─ Transicionado para o Modo: %d", modo_operacao);
                         }
 
                         // Extrai o comando de calibração
@@ -92,7 +94,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                             ESP_LOGW(TAG, "   └─ Comando de CALIBRACAO (Zero-Set) recebido!");
                         }
                         
-                        // Extrai alteração de Ângulos
+                        // Extrai alteração de Ângulos (Modo Manual)
                         cJSON *gerador = cJSON_GetObjectItem(root, "gerador");
                         cJSON *helice = cJSON_GetObjectItem(root, "helice");
                         
@@ -100,10 +102,32 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
                             comando_angulo_gerador = gerador->valuedouble;
                             comando_angulo_helice = helice->valuedouble;
                             novo_comando_recebido = true;
-                            ESP_LOGI(TAG, "   └─ Novos Alvos Recebidos -> Torre (α): %.1f° | Helice (γ): %.1f°", 
+                            ESP_LOGI(TAG, "   └─ Novos Alvos Recebidos -> Torre: %.1f° | Helice: %.1f°", 
                                      comando_angulo_gerador, comando_angulo_helice);
                         }
                     }
+                    cJSON_Delete(root);
+                }
+                free(json_str);
+            } 
+            // --- SE FOR MENSAGEM CLIMÁTICA DO OUTRO GRUPO ---
+            else if (strncmp(event->topic, "climatic", event->topic_len) == 0) {
+                char *json_str = malloc(event->data_len + 1);
+                memcpy(json_str, event->data, event->data_len);
+                json_str[event->data_len] = '\0';
+                
+                cJSON *root = cJSON_Parse(json_str);
+                if (root != NULL) {
+                    cJSON *vel = cJSON_GetObjectItem(root, "vel");
+                    cJSON *ang = cJSON_GetObjectItem(root, "ang");
+                    
+                    if (vel != NULL) {
+                        velocidade_externa = vel->valuedouble;
+                    }
+                    if (ang != NULL) {
+                        angulo_externo = ang->valuedouble;
+                    }
+                    
                     cJSON_Delete(root);
                 }
                 free(json_str);
@@ -120,7 +144,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 }
 
 // ==========================================
-// ROTINAS DE INICIALIZAÇÃO
+// ROTINAS DE INICIALIZAÇÃO E ENVIO
 // ==========================================
 static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) {
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
@@ -175,8 +199,6 @@ void iniciar_rede(void) {
     esp_mqtt_client_start(client);
 }
 
-// FUNÇÃO DE ENVIO DE TELEMETRIA
-
 void enviar_dados_mqtt(float torre, float biruta, float relativo, int pa, float potencia) {
     char json_dados[200]; 
     
@@ -185,7 +207,4 @@ void enviar_dados_mqtt(float torre, float biruta, float relativo, int pa, float 
 
     // Publica no canal único de telemetria
     esp_mqtt_client_publish(client, "aerogerador", json_dados, 0, 1, 0); 
-    
-    // Mostra no terminal o pacote exato enviado a cada envio
-    ESP_LOGI(TAG, "[TELEMETRIA] Publicado em 'aerogerador': %s", json_dados);
 }

@@ -7,12 +7,14 @@
 #include "esp_rom_sys.h"
 #include "sensor_angulo.h" 
 
+// --- IMPORTAÇÃO DOS DADOS VIRTUAIS ---
+extern int modo_operacao;
+extern float angulo_externo;
+
 #define I2C_0_SDA           21 
 #define I2C_0_SCL           22 
-
 #define I2C_1_SDA           18 
 #define I2C_1_SCL           19 
-
 #define PINO_MOTOR_1        26
 #define PINO_MOTOR_2        33
 #define PINO_MOTOR_3        25
@@ -34,60 +36,28 @@ static float angulo_torre_atual = 0.0;
 static float offset_torre = 0.0;
 static float offset_biruta = 0.0;
 
-const uint8_t sequencia[4][4] = {
-    {1, 1, 0, 0},
-    {0, 1, 1, 0},
-    {0, 0, 1, 1},
-    {1, 0, 0, 1}
-};
+const uint8_t sequencia[4][4] = { {1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 1, 1}, {1, 0, 0, 1} };
 
 void iniciar_controle_motor(void){
     gpio_reset_pin(PINO_MOTOR_1); gpio_set_direction(PINO_MOTOR_1, GPIO_MODE_OUTPUT);
     gpio_reset_pin(PINO_MOTOR_2); gpio_set_direction(PINO_MOTOR_2, GPIO_MODE_OUTPUT);
     gpio_reset_pin(PINO_MOTOR_3); gpio_set_direction(PINO_MOTOR_3, GPIO_MODE_OUTPUT);
     gpio_reset_pin(PINO_MOTOR_4); gpio_set_direction(PINO_MOTOR_4, GPIO_MODE_OUTPUT);
-    printf("[MOTOR TORRE] Inicializado | Velocidade: %d RPM\n", RPM_ALVO);
 }
 
 void iniciar_sensor_angulo(void){
-    i2c_config_t conf_0 = {
-        .mode = I2C_MODE_MASTER,
-        .sda_io_num = I2C_0_SDA,
-        .scl_io_num = I2C_0_SCL,
-        .sda_pullup_en = GPIO_PULLUP_ENABLE,
-        .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master.clk_speed = I2C_FREQ_HZ,
-    };
-    i2c_param_config(I2C_NUM_0, &conf_0);
-    i2c_driver_install(I2C_NUM_0, conf_0.mode, 0, 0, 0);
+    i2c_config_t conf_0 = { .mode = I2C_MODE_MASTER, .sda_io_num = I2C_0_SDA, .scl_io_num = I2C_0_SCL, .sda_pullup_en = GPIO_PULLUP_ENABLE, .scl_pullup_en = GPIO_PULLUP_ENABLE, .master.clk_speed = I2C_FREQ_HZ, };
+    i2c_param_config(I2C_NUM_0, &conf_0); i2c_driver_install(I2C_NUM_0, conf_0.mode, 0, 0, 0);
 
-    i2c_config_t conf_1 = {
-        .mode = I2C_MODE_MASTER,
-        .sda_io_num = I2C_1_SDA,
-        .scl_io_num = I2C_1_SCL,
-        .sda_pullup_en = GPIO_PULLUP_ENABLE,
-        .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master.clk_speed = I2C_FREQ_HZ,
-    };
-    i2c_param_config(I2C_NUM_1, &conf_1);
-    i2c_driver_install(I2C_NUM_1, conf_1.mode, 0, 0, 0);
-
-    printf("[SENSORES] Dois sensores MT6701 (I2C_0 e I2C_1) iniciados!\n");
+    i2c_config_t conf_1 = { .mode = I2C_MODE_MASTER, .sda_io_num = I2C_1_SDA, .scl_io_num = I2C_1_SCL, .sda_pullup_en = GPIO_PULLUP_ENABLE, .scl_pullup_en = GPIO_PULLUP_ENABLE, .master.clk_speed = I2C_FREQ_HZ, };
+    i2c_param_config(I2C_NUM_1, &conf_1); i2c_driver_install(I2C_NUM_1, conf_1.mode, 0, 0, 0);
 }
 
 static float leitura_raw_i2c(i2c_port_t porta_i2c) {
     uint8_t dados_recebidos[2];
     uint8_t registrador_alvo = REGISTRADOR_ANGULO;
-    
-    esp_err_t erro = i2c_master_write_read_device(
-        porta_i2c, MT6701_ENDERECO, &registrador_alvo, 1, 
-        dados_recebidos, 2, pdMS_TO_TICKS(I2C_TIMEOUT_MS)
-    );
-
-    if (erro != ESP_OK) { 
-        printf("[ERRO I2C] Falha ao ler sensor na porta %d!\n", porta_i2c);
-        return -1.0; 
-    }
+    esp_err_t erro = i2c_master_write_read_device(porta_i2c, MT6701_ENDERECO, &registrador_alvo, 1, dados_recebidos, 2, pdMS_TO_TICKS(I2C_TIMEOUT_MS));
+    if (erro != ESP_OK) return -1.0; 
 
     uint16_t raw_angle = (dados_recebidos[0] << 6) | (dados_recebidos[1] >> 2);
     return (raw_angle * 360.0) / 16384.0;
@@ -96,16 +66,27 @@ static float leitura_raw_i2c(i2c_port_t porta_i2c) {
 float obter_angulo_torre_atual(void) { 
     float bruto = leitura_raw_i2c(I2C_NUM_0);
     if (bruto < 0) return -1.0; 
-
     float corrigido = bruto - offset_torre;
     if (corrigido < 0.0) corrigido += 360.0;
     return corrigido;
 }
 
 float obter_angulo_biruta_atual(void) {
+    // --- BYPASS: SE MODO CLIMÁTICO, USA DADO DO MQTT ---
+   // --- BYPASS: SE MODO CLIMÁTICO, USA DADO DO MQTT ---
+    if (modo_operacao == 2) {
+        // Aplica o espelhamento matemático (360 - angulo)
+        float angulo_corrigido = 360.0 - angulo_externo;
+        
+        // Proteção para manter o ângulo estritamente entre 0 e 359.9 graus
+        if (angulo_corrigido >= 360.0) angulo_corrigido -= 360.0;
+        if (angulo_corrigido < 0.0) angulo_corrigido += 360.0;
+        
+        return angulo_corrigido;
+    }
+
     float bruto = leitura_raw_i2c(I2C_NUM_1);
     if (bruto < 0) return -1.0; 
-
     float corrigido = bruto - offset_biruta;
     if (corrigido < 0.0) corrigido += 360.0;
     return corrigido;

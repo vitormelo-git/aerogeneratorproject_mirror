@@ -7,6 +7,10 @@
 #include "driver/ledc.h"
 #include "controle_pa.h"
 
+// --- IMPORTAÇÃO DOS DADOS VIRTUAIS ---
+extern int modo_operacao;
+extern float velocidade_externa;
+
 #define POTENCIOMETRO_CANAL   ADC1_CHANNEL_6  
 #define PINO_SERVO            13
 #define LEDC_TIMER            LEDC_TIMER_0
@@ -24,6 +28,16 @@ static float angulo_relativo_atual = 0.0;
 
 long map(long x, long in_min, long in_max, long out_min, long out_max) {
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
+}
+
+// --- NOVA FUNÇÃO DE MAPEAMENTO (0-12 m/s para 0-100%) ---
+int converter_vento_climatico(float vel_ms) {
+    // Saturação por segurança (limita entre 0 e 12 m/s)
+    if (vel_ms > 6.0) vel_ms = 6.0;
+    if (vel_ms < 0.0) vel_ms = 0.0;
+    
+    // Regra de três: (vel_ms / 12) * 100
+    return (int)((vel_ms / 6.0) * 100.0);
 }
 
 void iniciar_controle_pa(void) {
@@ -49,11 +63,10 @@ void iniciar_controle_pa(void) {
         .hpoint         = 0
     };
     ledc_channel_config(&ledc_channel);
-    printf("[SERVO PA] Inicializado no GPIO %d (50Hz)\n", PINO_SERVO);
 }
 
-void atualizar_angulo_relativo_pa(float theta) {
-    angulo_relativo_atual = theta;
+void atualizar_angulo_relativo_pa(float theta) { 
+    angulo_relativo_atual = theta; 
 }
 
 void calcular_potencia(int vento_pct, int angulo_pa) {
@@ -77,16 +90,32 @@ void calcular_potencia(int vento_pct, int angulo_pa) {
 }
 
 void atualizar_calculo_potencia(void) {
-    int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
-    int vento_pct = map(vento_raw, 0, 4095, 0, 100);
+    int vento_pct;
+    
+    if (modo_operacao == 2) {
+        // Converte de 0-12m/s para 0-100%
+        vento_pct = converter_vento_climatico(velocidade_externa); 
+    } else {
+        // Usa o potenciômetro 0-100%
+        int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
+        vento_pct = map(vento_raw, 0, 4095, 0, 100);
+    }
     calcular_potencia(vento_pct, angulo_atual);
 }
 
 void processar_controle_pa(void) {
-    int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
-    int vento_pct = map(vento_raw, 0, 4095, 0, 100);
-    int alvo_base;
+    int vento_pct;
     
+    if (modo_operacao == 2) {
+        // Converte de 0-12m/s para 0-100%
+        vento_pct = converter_vento_climatico(velocidade_externa);
+    } else {
+        // Usa o potenciômetro 0-100%
+        int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
+        vento_pct = map(vento_raw, 0, 4095, 0, 100);
+    }
+
+    int alvo_base;
     if (vento_pct < 28) alvo_base = 45; 
     else if (vento_pct > 35 && vento_pct < 75) alvo_base = 15; 
     else if (vento_pct > 82) alvo_base = 90; 
@@ -95,9 +124,6 @@ void processar_controle_pa(void) {
     alvo_base_memoria = alvo_base; 
 
     if (alvo_base != angulo_atual) {
-        printf("[AUTO-PA] Vento %d%% | Movendo Pa para: %d graus\n", 
-                vento_pct, alvo_base);
-        
         int passos = 50; 
         int delay_ms = 1000 / passos; 
 
@@ -125,11 +151,8 @@ void mover_pa_manual(int angulo_alvo) {
     if(angulo_alvo > 180) angulo_alvo = 180;
 
     if (angulo_alvo != angulo_atual) {
-        printf("[MANUAL-PA] Movendo Pa de %d para %d graus\n", angulo_atual, angulo_alvo);
-        
         int passos = 50; 
         int delay_ms = 1000 / passos; 
-
         for (int i = 1; i <= passos; i++) {
             int ang_temp = map(i, 0, passos, angulo_atual, angulo_alvo);
             uint32_t duty = map(ang_temp, 0, 180, SERVO_MIN_PULSEWIDTH, SERVO_MAX_PULSEWIDTH);
@@ -138,6 +161,5 @@ void mover_pa_manual(int angulo_alvo) {
             vTaskDelay(pdMS_TO_TICKS(delay_ms)); 
         }
         angulo_atual = angulo_alvo;
-        printf("[MANUAL-PA] Movimento concluido.\n");
     }
 }

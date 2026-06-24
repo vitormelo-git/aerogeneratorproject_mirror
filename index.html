@@ -15,6 +15,7 @@
             --success-color: #10b981;
             --warning-color: #f59e0b;
             --danger-color: #ef4444;
+            --climatic-color: #8b5cf6; /* Nova cor para o modo climático */
             --bg-color: #f1f5f9;
             --card-bg: #ffffff;
             --text-main: #334155;
@@ -78,8 +79,18 @@
             border: none; border-radius: 8px; cursor: pointer; transition: 0.3s;
             margin-bottom: 15px; display: flex; justify-content: center; align-items: center; gap: 8px;
         }
-        .btn-modo { background-color: var(--success-color); }
-        .btn-modo.manual { background-color: var(--warning-color); }
+        
+        /* Estilos do Seletor de Modo */
+        select.btn {
+            text-align: center;
+            appearance: auto;
+            outline: none;
+            cursor: pointer;
+        }
+        .modo-0 { background-color: var(--success-color); }
+        .modo-1 { background-color: var(--warning-color); color: #000; }
+        .modo-2 { background-color: var(--climatic-color); }
+
         .btn-calibrar { background-color: var(--accent-color); }
         .btn-calibrar:hover { background-color: #2563eb; }
         .btn-enviar { background-color: var(--primary-color); margin-top: 10px; }
@@ -112,7 +123,7 @@
             <h1>Supervisório do Aerogerador</h1>
         </div>
         <div>
-            <img src="ANGLE.svg" alt="Ícone do aerogerador" width="80" style="border-radius: 8px;">
+            <div style="width: 80px; height: 40px; background: #e2e8f0; border-radius: 8px; text-align:center; line-height:40px; font-weight:bold; font-size:12px;">LOGO</div>
         </div>
     </header>
 
@@ -122,10 +133,12 @@
             <div class="card" style="margin-bottom: 20px;">
                 <h4 class="card-title">⚙️ Painel de Controle</h4>
                 
-                <p style="font-size: 0.9rem; font-weight: bold; color: #334155; margin-bottom: 5px;">Modo Atual:</p>
-                <button id="btn_modo" class="btn btn-modo" onclick="alternarModo()">
-                    Automático (Ativo)
-                </button>
+                <p style="font-size: 0.9rem; font-weight: bold; color: #334155; margin-bottom: 5px;">Modo de Operação:</p>
+                <select id="seletor_modo" class="btn modo-0" onchange="alternarModo()">
+                    <option value="0">0 - Automático Local (Placa)</option>
+                    <option value="1">1 - Controle Manual (Painel)</option>
+                    <option value="2">2 - Automático Externo (Clima)</option>
+                </select>
                 
                 <button id="btn_calibrar" class="btn btn-calibrar" onclick="calibrarSensores()">
                     🎯 Calibrar Posição Zero (0°)
@@ -198,12 +211,11 @@
     <script>
         //CONFIGURAÇÃO SOCKET.IO (CONEXÃO LOCAL)
         const urlParams = new URLSearchParams(window.location.search);
-        const idAerogerador = urlParams.get('id') || "2"; // Usando 2 como padrão
+        const idAerogerador = urlParams.get('id') || "1"; // Ajustado para o ID atual (1)
         console.log("[SISTEMA] Inicializando Painel. Aerogerador ID:", idAerogerador);
 
-        //Conecta ao servidor Node.js local
         const socket = io();
-        let isManual = false; 
+        let modoAtual = 0; // Armazena o estado atual (0, 1 ou 2)
 
         //CONFIGURAÇÃO DOS GRÁFICOS
         const maxDataPoints = 30;
@@ -243,10 +255,9 @@
             console.log(`[WEB] Conectado ao Servidor Node! Escutando placa ID: ${idAerogerador}`);
         });
 
-        //Escuta o evento 'telemetria' disparado pelo index.js
         socket.on('telemetria', (msg) => {
-            //Só atualiza a tela se o dado for do aerogerador que estamos monitorando
-            if (msg.id === idAerogerador) {
+            // Só processa se o ID for igual (Ajuste para int ou string dependendo do seu backend)
+            if (msg.id == idAerogerador) {
                 const payload = msg.dados;
                 
                 if (payload.torre !== undefined) document.getElementById("valor_alpha").innerText = payload.torre.toFixed(1);
@@ -272,45 +283,57 @@
             }
         });
 
-        //ENVIO DE COMANDOS (VIA NODE.JS)
+        // ==========================================
+        // ENVIO DE COMANDOS (VIA NODE.JS -> MQTT)
+        // ==========================================
 
         function alternarModo() {
-            isManual = !isManual;
-            const btn = document.getElementById("btn_modo");
-            if (isManual) {
-                btn.innerText = "Manual (Ativo)"; btn.classList.add("manual");
-            } else {
-                btn.innerText = "Automático (Ativo)"; btn.classList.remove("manual");
-            }
+            const seletor = document.getElementById("seletor_modo");
+            modoAtual = parseInt(seletor.value);
             
+            // Remove classes antigas e aplica a classe de cor correspondente ao modo escolhido
+            seletor.classList.remove('modo-0', 'modo-1', 'modo-2');
+            seletor.classList.add(`modo-${modoAtual}`);
+            
+            // Dispara via socket usando a nova chave numérica: modo_operacao
             socket.emit('enviar_comando', { 
-                id: idAerogerador, 
-                payload: JSON.stringify({ modo_manual: isManual ? 1 : 0 }) 
+                id: parseInt(idAerogerador), 
+                payload: JSON.stringify({ modo_operacao: modoAtual }) 
             });
         }
 
         function calibrarSensores() {
             if (confirm("Deseja definir a posição ATUAL da torre e biruta como Grau 0°?")) {
                 const dados = JSON.stringify({ calibrar: 1 });
-                socket.emit('enviar_comando', { id: idAerogerador, payload: dados });
+                socket.emit('enviar_comando', { id: parseInt(idAerogerador), payload: dados });
                 alert("Comando de calibração enviado.");
             }
         }
 
         function enviarDados() {
-            if (!isManual) return alert("Ative o MODO MANUAL no botão acima para enviar ângulos!");
+            if (modoAtual !== 1) {
+                return alert("Ative o 'Controle Manual' no seletor acima para conseguir enviar os ângulos!");
+            }
             
             let anguloGerador = document.getElementById("angulo_do_gerador").value;
             let anguloHelice = document.getElementById("angulo_da_helice").value;
 
-            if (anguloGerador === "" || anguloHelice === "") return alert("Preencha ambos os campos.");
+            if (anguloGerador === "" || anguloHelice === "") {
+                return alert("Preencha ambos os campos.");
+            }
 
-            let dados = JSON.stringify({ gerador: Number(anguloGerador), helice: Number(anguloHelice) });
-            socket.emit('enviar_comando', { id: idAerogerador, payload: dados });
+            // Envia os ângulos (incluindo novamente o modo_operacao: 1 por garantia)
+            let dados = JSON.stringify({ 
+                modo_operacao: 1,
+                gerador: Number(anguloGerador), 
+                helice: Number(anguloHelice) 
+            });
+            
+            socket.emit('enviar_comando', { id: parseInt(idAerogerador), payload: dados });
             
             document.getElementById("angulo_do_gerador").value = "";
             document.getElementById("angulo_da_helice").value = "";
-            alert("Parâmetros enviados com sucesso para a placa!");
+            alert("Parâmetros manuais enviados para a placa!");
         }
     </script>
 </body>

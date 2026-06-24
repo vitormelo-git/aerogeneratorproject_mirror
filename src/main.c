@@ -14,8 +14,15 @@ static const char *TAG2 = "Direcao do aerogerador:";
 float comando_angulo_gerador = 0.0;
 float comando_angulo_helice = 0.0;
 bool novo_comando_recebido = false;
-bool modo_manual = false; 
-bool flag_calibrar = false; // <-- Nova Flag de Calibração!
+bool flag_calibrar = false; 
+
+// --- NOVOS MODOS DE OPERAÇÃO ---
+// 0 = Automático Local (Sensores Físicos)
+// 1 = Manual (Terminal/Site)
+// 2 = Automático Externo (Dados do canal 'climatic')
+int modo_operacao = 0; 
+float velocidade_externa = 0.0;
+float angulo_externo = 0.0;
 
 void app_main(void){
     ESP_LOGI(TAG1 ,"Iniciando sistema de inclinacao da pá...");
@@ -37,7 +44,7 @@ void app_main(void){
         if (flag_calibrar) {
             ESP_LOGW("MAIN", "Executando calibração dos sensores de ângulo...");
             calibrar_sensores();
-            flag_calibrar = false; // Abaixa a bandeira após calibrar
+            flag_calibrar = false; 
         }
 
         // --- 2. FÍSICA E ALINHAMENTO ---
@@ -46,7 +53,7 @@ void app_main(void){
         atualizar_angulo_relativo_pa(theta_atual);
         atualizar_calculo_potencia();
         
-        if (modo_manual) {
+        if (modo_operacao == 1) {
             // == MODO MANUAL ==
             if (novo_comando_recebido) {
                 novo_comando_recebido = false; 
@@ -60,7 +67,7 @@ void app_main(void){
             angulo_biruta = obter_angulo_biruta_atual();
             
         } else {
-            // == MODO AUTOMÁTICO ==
+            // == MODO AUTOMÁTICO (Físico ou Climático) ==
             controle_alinhamento(&angulo_torre, &angulo_biruta);
             processar_controle_pa();
         }
