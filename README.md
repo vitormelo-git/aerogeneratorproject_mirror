@@ -46,7 +46,7 @@ O projeto é estruturado em duas camadas principais:
 ## Instalação
 1. Clone o repositório:
    ```bash
-   git clone <url-do-repositorio>
+   git clone git@gitlab.com:Joao_Cisotto/projetodecontroleaerogerador.git
    cd projetodecontroleaerogerador
    ```
 
