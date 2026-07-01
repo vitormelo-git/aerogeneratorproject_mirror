@@ -75,7 +75,9 @@
         const socket = io();
         const grid = document.getElementById('grid-frota');
         const msgVazio = document.getElementById('msg-vazio');
-        let dispositivos = {};
+        
+        let dispositivos = {}; 
+        let locais = {}; // Estoque de localizações
 
         // Escuta Telemetria (Roda o tempo todo)
         socket.on('telemetria', (msg) => {
@@ -85,6 +87,8 @@
 
         // Escuta Localização Estática (Surgirá via evento retido MQTT)
         socket.on('localizacao', (msg) => {
+            locais[msg.id] = msg.local;
+            
             const labelLocal = document.getElementById(`local-txt-${msg.id}`);
             if (labelLocal) {
                 labelLocal.innerText = msg.local;
@@ -121,6 +125,9 @@
             const cores = ['#2563EB', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'];
             card.style.borderTopColor = cores[(parseInt(id) - 1) % cores.length] || '#2563EB';
 
+            const localAtual = locais[id] || "Carregando via rede...";
+            const estiloLocal = locais[id] ? "font-style: normal; color: #1F2937;" : "font-style: italic; color: #9CA3AF;";
+
             card.innerHTML = `
                 <div class="card-header">
                     <h3>Aerogerador ${id.padStart(2, '0')}</h3>
@@ -131,7 +138,7 @@
                 </div>
                 <div class="card-body">
                     <p><strong>Identificador:</strong> Unidade #${id}</p>
-                    <p><strong>Local:</strong> <span id="local-txt-${id}" style="font-style: italic; color: #9CA3AF;">Carregando via rede...</span></p>
+                    <p><strong>Local:</strong> <span id="local-txt-${id}" style="${estiloLocal}">${localAtual}</span></p>
                     <p><strong>Comunicação:</strong> Proxy Node.js ativo</p>
                 </div>
                 <a href="index.html?id=${id}" class="btn-acessar">Abrir Painel de Controle →</a>

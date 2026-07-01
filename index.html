@@ -15,7 +15,7 @@
             --success-color: #10b981;
             --warning-color: #f59e0b;
             --danger-color: #ef4444;
-            --climatic-color: #8b5cf6; /* Nova cor para o modo climático */
+            --climatic-color: #8b5cf6;
             --bg-color: #f1f5f9;
             --card-bg: #ffffff;
             --text-main: #334155;
@@ -30,7 +30,6 @@
             margin: 0;
         }
 
-        /*CABEÇALHO*/
         header {
             display: flex;
             align-items: center;
@@ -51,7 +50,6 @@
         }
         .btn-voltar:hover { background-color: var(--primary-color); color: #fff; }
 
-        /*DASHBOARD*/
         .dashboard-container {
             display: grid;
             grid-template-columns: 350px 1fr;
@@ -73,14 +71,12 @@
             margin-bottom: 20px; color: var(--primary-color); font-size: 1.2rem;
         }
 
-        /*CONTROLES*/
         .btn {
             width: 100%; padding: 12px; font-size: 15px; font-weight: bold; color: white;
             border: none; border-radius: 8px; cursor: pointer; transition: 0.3s;
             margin-bottom: 15px; display: flex; justify-content: center; align-items: center; gap: 8px;
         }
         
-        /* Estilos do Seletor de Modo */
         select.btn {
             text-align: center;
             appearance: auto;
@@ -100,7 +96,6 @@
         .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
         .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
 
-        /*TELEMETRIA*/
         .telemetria-grid {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
             gap: 15px; margin-bottom: 25px;
@@ -123,7 +118,7 @@
             <h1>Supervisório do Aerogerador</h1>
         </div>
         <div>
-            <img src="angle.svg" alt="Logo" style="height: 80px; display: block; object-fit: contain;">
+            <img src="angle.svg" alt="Logo" style="height: 40px; display: block; object-fit: contain;">
         </div>
     </header>
 
@@ -209,15 +204,13 @@
     <script src="/socket.io/socket.io.js"></script>
     
     <script>
-        //CONFIGURAÇÃO SOCKET.IO (CONEXÃO LOCAL)
         const urlParams = new URLSearchParams(window.location.search);
-        const idAerogerador = urlParams.get('id') || "1"; // Ajustado para o ID atual (1)
+        const idAerogerador = urlParams.get('id') || "1"; 
         console.log("[SISTEMA] Inicializando Painel. Aerogerador ID:", idAerogerador);
 
         const socket = io();
-        let modoAtual = 0; // Armazena o estado atual (0, 1 ou 2)
+        let modoAtual = 0;
 
-        //CONFIGURAÇÃO DOS GRÁFICOS
         const maxDataPoints = 30;
         const chartData = { labels: [], alpha: [], beta: [], theta: [], gamma: [], potencia: [] };
         const commonOptions = {
@@ -250,13 +243,11 @@
             options: { ...commonOptions, plugins: { title: { display: true, text: 'Curva de Potência (W)' } } }
         });
 
-        //RECEBIMENTO DOS DADOS (VIA NODE.JS)
         socket.on('connect', () => {
             console.log(`[WEB] Conectado ao Servidor Node! Escutando placa ID: ${idAerogerador}`);
         });
 
         socket.on('telemetria', (msg) => {
-            // Só processa se o ID for igual (Ajuste para int ou string dependendo do seu backend)
             if (msg.id == idAerogerador) {
                 const payload = msg.dados;
                 
@@ -283,19 +274,13 @@
             }
         });
 
-        // ==========================================
-        // ENVIO DE COMANDOS (VIA NODE.JS -> MQTT)
-        // ==========================================
-
         function alternarModo() {
             const seletor = document.getElementById("seletor_modo");
             modoAtual = parseInt(seletor.value);
             
-            // Remove classes antigas e aplica a classe de cor correspondente ao modo escolhido
             seletor.classList.remove('modo-0', 'modo-1', 'modo-2');
             seletor.classList.add(`modo-${modoAtual}`);
             
-            // Dispara via socket usando a nova chave numérica: modo_operacao
             socket.emit('enviar_comando', { 
                 id: parseInt(idAerogerador), 
                 payload: JSON.stringify({ modo_operacao: modoAtual }) 
@@ -322,7 +307,6 @@
                 return alert("Preencha ambos os campos.");
             }
 
-            // Envia os ângulos (incluindo novamente o modo_operacao: 1 por garantia)
             let dados = JSON.stringify({ 
                 modo_operacao: 1,
                 gerador: Number(anguloGerador), 

@@ -23,7 +23,7 @@
 
 //IDENTIFICAÇÃO DESTA UNIDADE FÍSICA
 #define ID_AEROGERADOR      2  
-#define LOCAL_AEROGERADOR   "Aerogerador USP - São Carlos - Campus 2 " 
+#define LOCAL_AEROGERADOR   "Aerogerador USP - Sao Carlos - Campus 2 " 
 
 static const char *TAG = "REDE_MQTT";
 esp_mqtt_client_handle_t client;
@@ -59,7 +59,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             sprintf(json_local, "{\"id\":%d, \"local\":\"%s\"}", ID_AEROGERADOR, LOCAL_AEROGERADOR);
             esp_mqtt_client_publish(client, "aerogerador/local", json_local, 0, 1, 1); 
             
-            ESP_LOGI(TAG, "📍 Localizacao estatica (%s) publicada com Retain.", LOCAL_AEROGERADOR);
+            ESP_LOGI(TAG, "Localizacao estatica (%s).", LOCAL_AEROGERADOR);
             break;
             
         case MQTT_EVENT_DATA:

@@ -12,10 +12,13 @@ const mqttClient = mqtt.connect('mqtt://igbt.eesc.usp.br:1883', {
     password: 'w800btplus'
 });
 
+// Memória local do servidor para evitar perda de dados estáticos (Race Conditions)
+let estoqueLocaisServidor = {};
+
 mqttClient.on('connect', () => {
     console.log("[MQTT] Conectado ao broker da USP com sucesso!");
     mqttClient.subscribe('aerogerador');
-    mqttClient.subscribe('aerogerador/local'); //Inscrição no novo canal estático
+    mqttClient.subscribe('aerogerador/local'); // Inscrição no canal de localização estática
 });
 
 mqttClient.on('message', (topic, message) => {
@@ -27,29 +30,39 @@ mqttClient.on('message', (topic, message) => {
             io.emit('telemetria', { id: idRecebido, dados: payload });
         } 
         else if (topic === 'aerogerador/local') {
-            //Roteia a localização estática de forma separada
+            // Salva no cache do servidor Node.js
+            estoqueLocaisServidor[idRecebido] = payload.local;
+
+            // Roteia em tempo real para quem já estiver com a página aberta
             io.emit('localizacao', { id: idRecebido, local: payload.local });
-            console.log(` [REDE] Mapeamento: ID ${idRecebido} está em -> ${payload.local}`);
+            console.log(`[REDE] Mapeamento atualizado: ID ${idRecebido} está em -> ${payload.local}`);
         }
     } catch (erro) {
-        console.error(" Erro ao processar mensagem MQTT:", erro.message);
+        console.error("[ERRO] Falha ao processar mensagem MQTT:", erro.message);
     }
 });
 
 io.on('connection', (socket) => {
+    console.log("[SOCKET] Um novo cliente conectou ao painel web.");
+
+    // Sincronização imediata: Envia todos os locais armazenados para o novo cliente que acabou de abrir o HTML
+    for (const id in estoqueLocaisServidor) {
+        socket.emit('localizacao', { id: id, local: estoqueLocaisServidor[id] });
+    }
+
     socket.on('enviar_comando', (comandoRecebido) => {
         try {
             let dados = JSON.parse(comandoRecebido.payload);
             dados.id = parseInt(comandoRecebido.id);
             mqttClient.publish('aerogerador/comandos', JSON.stringify(dados));
-            console.log(` [PONTE] Comando enviado:`, dados);
+            console.log(`[PONTE] Comando enviado para o broker:`, dados);
         } catch (e) {
-            console.error(" Erro ao enviar comando:", e);
+            console.error("[ERRO] Falha ao enviar comando:", e);
         }
     });
 });
 
 http.listen(3000, () => {
-    console.log("Servidor Ponte iniciado!");
+    console.log("Servidor Ponte iniciado com sucesso!");
     console.log("Visão da Frota:    http://localhost:3000/frota.html");
 });
