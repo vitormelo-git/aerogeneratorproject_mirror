@@ -30,12 +30,12 @@ long map(long x, long in_min, long in_max, long out_min, long out_max) {
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
 
-//FUNÇÃO DE MAPEAMENTO (0-12 m/s para 0-100%)
+//FUNÇÃO DE MAPEAMENTO (0-4 m/s para 0-100%)
 int converter_vento_climatico(float vel_ms) {
-    //Saturação por segurança (limita entre 0 e 12 m/s)
-    if (vel_ms > 12.0) vel_ms = 12.0;
+    //Saturação por segurança (limita entre 0 e 4 m/s)
+    if (vel_ms > 4.0) vel_ms = 4.0;
     if (vel_ms < 0.0) vel_ms = 0.0;
-    return (int)((vel_ms / 12.0) * 100.0);//Regra de três: (vel_ms / 12) * 100
+    return (int)((vel_ms / 4.0) * 100.0);//Regra de três: (vel_ms / 4) * 100
 }
 
 void iniciar_controle_pa(void) {
@@ -91,7 +91,7 @@ void atualizar_calculo_potencia(void) {
     int vento_pct;
     
     if (modo_operacao == 2) {
-        //Converte de 0-12m/s para 0-100%
+        //Converte de 0-4m/s para 0-100%
         vento_pct = converter_vento_climatico(velocidade_externa); 
     } else {
         //Usa o potenciômetro 0-100%
@@ -105,7 +105,7 @@ void processar_controle_pa(void) {
     int vento_pct;
     
     if (modo_operacao == 2) {
-        // Converte de 0-12m/s para 0-100%
+        // Converte de 0-4m/s para 0-100%
         vento_pct = converter_vento_climatico(velocidade_externa);
     } else {
         // Usa o potenciômetro 0-100%
