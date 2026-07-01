@@ -1,8 +1,11 @@
 # ProjetodeControleAerogerador
 Membros:
 João Augusto Marcon de Castro n°14747152
+
 João Pedro Muto Cisotto n°14761684
+
 Vitor Gabriel Saturnino de Melo n°14611599
+
 Brunno Santos Orquisa de Carvalho n°14562188
 
 
