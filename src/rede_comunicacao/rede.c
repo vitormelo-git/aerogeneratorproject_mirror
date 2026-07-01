@@ -22,8 +22,8 @@
 #define BROKER_PASS         "w800btplus"
 
 //IDENTIFICAÇÃO DESTA UNIDADE FÍSICA
-#define ID_AEROGERADOR      1  
-#define LOCAL_AEROGERADOR   "Aerogerador USP - São Carlos " 
+#define ID_AEROGERADOR      2  
+#define LOCAL_AEROGERADOR   "Aerogerador USP - São Carlos - Campus 2 " 
 
 static const char *TAG = "REDE_MQTT";
 esp_mqtt_client_handle_t client;
