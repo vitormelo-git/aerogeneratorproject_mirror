@@ -7,7 +7,7 @@
 #include "esp_rom_sys.h"
 #include "sensor_angulo.h" 
 
-// --- IMPORTAÇÃO DOS DADOS VIRTUAIS ---
+
 extern int modo_operacao;
 extern float angulo_externo;
 
@@ -72,13 +72,10 @@ float obter_angulo_torre_atual(void) {
 }
 
 float obter_angulo_biruta_atual(void) {
-    // --- BYPASS: SE MODO CLIMÁTICO, USA DADO DO MQTT ---
-   // --- BYPASS: SE MODO CLIMÁTICO, USA DADO DO MQTT ---
+   //BYPASS: SE MODO CLIMÁTICO, USA DADO DO MQTT
     if (modo_operacao == 2) {
-        // Aplica o espelhamento matemático (360 - angulo)
         float angulo_corrigido = 360.0 - angulo_externo;
-        
-        // Proteção para manter o ângulo estritamente entre 0 e 359.9 graus
+        //Proteção para manter o ângulo estritamente entre 0 e 359.9 graus
         if (angulo_corrigido >= 360.0) angulo_corrigido -= 360.0;
         if (angulo_corrigido < 0.0) angulo_corrigido += 360.0;
         
@@ -128,7 +125,7 @@ void controle_alinhamento(float *angulo_torre, float *angulo_biruta) {
     
     float diferenca = obter_theta_relativo();
 
-    if (diferenca > -30.0 && diferenca < 30.0) {
+    if (diferenca > -20.0 && diferenca < 20.0) {
         return; 
     }
 

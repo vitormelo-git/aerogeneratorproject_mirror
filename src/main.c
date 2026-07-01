@@ -10,16 +10,16 @@
 static const char *TAG1 = "Inclinacao da Pa:";
 static const char *TAG2 = "Direcao do aerogerador:";
 
-// Variáveis globais vindas do módulo MQTT (rede.c)
+//Variáveis globais vindas do módulo MQTT (rede.c)
 float comando_angulo_gerador = 0.0;
 float comando_angulo_helice = 0.0;
 bool novo_comando_recebido = false;
 bool flag_calibrar = false; 
 
-// --- NOVOS MODOS DE OPERAÇÃO ---
-// 0 = Automático Local (Sensores Físicos)
-// 1 = Manual (Terminal/Site)
-// 2 = Automático Externo (Dados do canal 'climatic')
+//Modos de operação
+// 0 = Modo automático (Sensores Físicos)
+// 1 = Modo manual (Terminal/Site)
+// 2 = Modo pelos dados do anemômetro (Dados do canal 'climatic')
 int modo_operacao = 0; 
 float velocidade_externa = 0.0;
 float angulo_externo = 0.0;
@@ -40,21 +40,21 @@ void app_main(void){
     const TickType_t intervalo_mqtt = pdMS_TO_TICKS(10000); 
 
     while(1){
-        // --- 1. VERIFICA COMANDO DE CALIBRAÇÃO ---
+        //VERIFICA COMANDO DE CALIBRAÇÃO
         if (flag_calibrar) {
             ESP_LOGW("MAIN", "Executando calibração dos sensores de ângulo...");
             calibrar_sensores();
             flag_calibrar = false; 
         }
 
-        // --- 2. FÍSICA E ALINHAMENTO ---
+        //FÍSICA E ALINHAMENTO
         float theta_atual = obter_theta_relativo();
         
         atualizar_angulo_relativo_pa(theta_atual);
         atualizar_calculo_potencia();
         
         if (modo_operacao == 1) {
-            // == MODO MANUAL ==
+        //Modo de operação manual
             if (novo_comando_recebido) {
                 novo_comando_recebido = false; 
                 ESP_LOGW("MAIN", "EXECUTANDO ORDEM REMOTA MANUAL!");
@@ -67,12 +67,12 @@ void app_main(void){
             angulo_biruta = obter_angulo_biruta_atual();
             
         } else {
-            // == MODO AUTOMÁTICO (Físico ou Climático) ==
+        //modo de operação automático
             controle_alinhamento(&angulo_torre, &angulo_biruta);
             processar_controle_pa();
         }
 
-        // --- 3. TELEMETRIA ---
+        //telemetria
         float alpha = angulo_torre;
         float beta  = angulo_biruta;
         float theta = theta_atual; 

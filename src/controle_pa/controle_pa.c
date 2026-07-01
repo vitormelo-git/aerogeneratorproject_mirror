@@ -7,9 +7,9 @@
 #include "driver/ledc.h"
 #include "controle_pa.h"
 
-// --- IMPORTAÇÃO DOS DADOS VIRTUAIS ---
+
 extern int modo_operacao;
-extern float velocidade_externa;
+extern float velocidade_externa; //Velocidade para o modo de operação 2 (interação com outros grupos)
 
 #define POTENCIOMETRO_CANAL   ADC1_CHANNEL_6  
 #define PINO_SERVO            13
@@ -30,14 +30,12 @@ long map(long x, long in_min, long in_max, long out_min, long out_max) {
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
 
-// --- NOVA FUNÇÃO DE MAPEAMENTO (0-12 m/s para 0-100%) ---
+//FUNÇÃO DE MAPEAMENTO (0-12 m/s para 0-100%)
 int converter_vento_climatico(float vel_ms) {
-    // Saturação por segurança (limita entre 0 e 12 m/s)
-    if (vel_ms > 6.0) vel_ms = 6.0;
+    //Saturação por segurança (limita entre 0 e 12 m/s)
+    if (vel_ms > 12.0) vel_ms = 12.0;
     if (vel_ms < 0.0) vel_ms = 0.0;
-    
-    // Regra de três: (vel_ms / 12) * 100
-    return (int)((vel_ms / 6.0) * 100.0);
+    return (int)((vel_ms / 12.0) * 100.0);//Regra de três: (vel_ms / 12) * 100
 }
 
 void iniciar_controle_pa(void) {
@@ -93,10 +91,10 @@ void atualizar_calculo_potencia(void) {
     int vento_pct;
     
     if (modo_operacao == 2) {
-        // Converte de 0-12m/s para 0-100%
+        //Converte de 0-12m/s para 0-100%
         vento_pct = converter_vento_climatico(velocidade_externa); 
     } else {
-        // Usa o potenciômetro 0-100%
+        //Usa o potenciômetro 0-100%
         int vento_raw = adc1_get_raw(POTENCIOMETRO_CANAL);
         vento_pct = map(vento_raw, 0, 4095, 0, 100);
     }

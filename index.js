@@ -50,8 +50,6 @@ io.on('connection', (socket) => {
 });
 
 http.listen(3000, () => {
-    console.log("\n=========================================");
-    console.log("Servidor Ponte iniciado com sucesso!");
+    console.log("Servidor Ponte iniciado!");
     console.log("Visão da Frota:    http://localhost:3000/frota.html");
-    console.log("=========================================\n");
 });
