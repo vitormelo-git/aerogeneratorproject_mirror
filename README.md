@@ -104,7 +104,7 @@ Para demostrar o funcionamento do projeto, foi fotografado a sua montagem
 
 <img src="./imagens/Aerogerador.jpeg" width="400" alt="Esquema do Aerogerador">
 
-Além disso, foi realizado a gravavação do funcionamento do projeto
+Além disso, para confimação do funcionamento do projeto, realizou-se o video abaixo
 
 <video src="./imagens/Aerogerador_vid.mp4" width="600" controls></video>
 
