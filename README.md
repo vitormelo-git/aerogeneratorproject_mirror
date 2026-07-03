@@ -106,7 +106,7 @@ Para demostrar o funcionamento do projeto, foi fotografado a sua montagem
 
 Além disso, para confimação do funcionamento do projeto, realizou-se o video abaixo
 
-<video src="./imagens/Aerogerador_vid.mp4" width="600" controls></video>
+![Demonstração do Painel](./imagens/Aerogerador_vid.mp4)
 
 ## Membros
 
