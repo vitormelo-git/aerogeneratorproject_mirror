@@ -105,6 +105,12 @@ Modo externo (modo 2):
 ```
 - vel: velocidade externa em m/s, usada para calcular a referência de vento da pá.
 - ang: ângulo externo em graus, usado para corrigir o ângulo da torre.
+- Faixa de velocidade para o modo externo: de 0 a 4 m/s. Valores abaixo de 0 m/s são tratados como 0 m/s e valores acima de 4 m/s são saturados para 4 m/s, para evitar entradas inconsistentes.
+- Essa faixa é aplicada na função converter_vento_climatico, em src/controle_pa/controle_pa.c. Para alterar a faixa, edite os limites presentes nessa função:
+```c
+if (vel_ms > 4.0) vel_ms = 4.0;
+if (vel_ms < 0.0) vel_ms = 0.0;
+```
 - Recomenda-se que os valores sejam numéricos, válidos e dentro de faixas esperadas, para evitar comandos inconsistentes.
 
 Exemplo de mensagem de telemetria do aerogerador:
