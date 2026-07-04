@@ -82,7 +82,7 @@ http://localhost:3000/frota.html
 
 ### Protocolos e tópicos MQTT
 O firmware publica e subscreve os seguintes tópicos:
-- aerogerador: telemetria em formato JSON contendo torre, biruta, ângulo relativo, posição da pá e potência.
+- aerogerador: telemetria em formato JSON contendo ângulo  da torre, ângulo da  biruta, ângulo relativo, posição da pá e potência.
 - aerogerador/local: identificação estática do equipamento.
 - aerogerador/comandos e aerogerador/controle: comandos remotos para alteração de modo de operação, calibração e definição de ângulos-alvo.
 - climatic: dados externos de velocidade e ângulo, recebidos de um sistema associado. O nome do canal no firmware atual é climatic; se o outro sistema usar outro nome, altere o literal no código em src/rede_comunicacao/rede.c nas linhas onde há:
