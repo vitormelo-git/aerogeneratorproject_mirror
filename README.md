@@ -18,7 +18,7 @@ Este projeto consiste no desenvolvimento de um sistema embarcado para monitorame
 - Definição de modos de operação:
   - 0: automático, com base em sensores físicos.
   - 1: manual, por meio de comandos remotos.
-  - 2: climático, utilizando dados externos recebidos via MQTT.
+  - 2: externo, utilizando dados externos recebidos via MQTT.
 
 ## Arquitetura do sistema
 O projeto é estruturado em duas camadas principais:
@@ -85,9 +85,29 @@ O firmware publica e subscreve os seguintes tópicos:
 - aerogerador: telemetria em formato JSON contendo torre, biruta, ângulo relativo, posição da pá e potência.
 - aerogerador/local: identificação estática do equipamento.
 - aerogerador/comandos e aerogerador/controle: comandos remotos para alteração de modo de operação, calibração e definição de ângulos-alvo.
-- climatic: dados externos de velocidade e ângulo, recebidos de um sistema associado.
+- climatic: dados externos de velocidade e ângulo, recebidos de um sistema associado. O nome do canal no firmware atual é climatic; se o outro sistema usar outro nome, altere o literal no código em src/rede_comunicacao/rede.c nas linhas onde há:
+```c
+esp_mqtt_client_subscribe(client, "climatic", 0);
+```
+e
+```c
+else if (strncmp(event->topic, "climatic", event->topic_len) == 0) {
+```
 
-Exemplo de payload de telemetria:
+Modo externo (modo 2):
+- Quando o modo de operação for 2, o firmware passa a usar os dados externos recebidos via MQTT para o controle do aerogerador.
+- Para que o funcionamento seja seguro, a mensagem do canal externo deve conter, no mínimo, os campos numéricos abaixo:
+```json
+{
+  "vel": 8.5,
+  "ang": 35.2
+}
+```
+- vel: velocidade externa em m/s, usada para calcular a referência de vento da pá.
+- ang: ângulo externo em graus, usado para corrigir o ângulo da torre.
+- Recomenda-se que os valores sejam numéricos, válidos e dentro de faixas esperadas, para evitar comandos inconsistentes.
+
+Exemplo de mensagem de telemetria do aerogerador:
 ```json
 {
   "id": 2,
@@ -98,6 +118,13 @@ Exemplo de payload de telemetria:
   "potencia": 12.4
 }
 ```
+- id: identificador do aerogerador.
+- torre: ângulo atual da torre.
+- biruta: leitura do sensor da biruta.
+- relativo: ângulo relativo calculado.
+- pa: posição da pá (valor de atuação/controle).
+- potencia: potência estimada ou calculada.
+
 ## Videos e imagens do funcionamento do projeto
 
 Para demostrar o funcionamento do projeto, foi fotografado a sua montagem
