@@ -113,6 +113,25 @@ if (vel_ms < 0.0) vel_ms = 0.0;
 ```
 - Recomenda-se que os valores sejam numéricos, válidos e dentro de faixas esperadas, para evitar comandos inconsistentes.
 
+Mensagens de comando e controle:
+- Os tópicos aerogerador/comandos e aerogerador/controle recebem mensagens em formato JSON para alterar o comportamento do aerogerador.
+- Apenas mensagens cujo campo id corresponda ao identificador desta unidade são processadas, o que evita que um comando destinado a outro equipamento seja aplicado indevidamente.
+- Exemplo de mensagem de comando:
+```json
+{
+  "id": 2,
+  "modo_operacao": 1,
+  "calibrar": 0,
+  "gerador": 45.0,
+  "helice": 15.0
+}
+```
+- id: identifica qual aerogerador deve aceitar o comando.
+- modo_operacao: define o modo de operação, sendo 0 automático, 1 manual e 2 externo.
+- calibrar: quando recebe 1, inicia o processo de calibração do sistema.
+- gerador: define o ângulo alvo da torre no modo manual.
+- helice: define o ângulo alvo da pá no modo manual.
+
 Exemplo de mensagem de telemetria do aerogerador:
 ```json
 {
