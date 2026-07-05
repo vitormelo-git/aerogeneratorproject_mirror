@@ -80,6 +80,24 @@ A interface web pode ser acessada em:
 http://localhost:3000/frota.html
 ```
 
+### Funcionamento do ajuste de posição da torre e da pá
+O sistema ajusta a posição da torre e da pá de forma automática para manter o aerogerador alinhado com a condição de operação e para proteger os componentes mecânicos.
+
+#### Ajuste da torre
+A torre é movimentada por um motor de passo com base no ângulo relativo calculado entre a biruta e a torre. O firmware lê os ângulos de ambos os sensores, calcula a diferença entre eles e, se essa diferença estiver fora da faixa de tolerância de aproximadamente $\pm 20^{\circ}$, realiza o movimento necessário para reduzir esse erro. Esse ajuste é feito porque o alinhamento entre a torre e a biruta é fundamental para que o aerogerador fique corretamente orientado em relação à direção de referência.
+
+No modo automático, a correção é feita diretamente a partir dos sensores físicos. No modo externo (modo 2), a leitura da biruta é substituída pelo valor recebido via MQTT, calculado como $360^{\circ} - \text{angulo externo}$, para que o sistema continue operando com os dados do canal externo sem depender dos sensores locais.
+
+#### Ajuste da pá
+A pá é controlada por um servomotor e sua posição é definida a partir da intensidade do vento e do ângulo relativo atual. O firmware converte a entrada de vento em uma porcentagem e, com base nessa referência, escolhe um ângulo alvo para a pá:
+- para vento baixo, a pá assume um ângulo de aproximadamente $45^{\circ}$;
+- para vento intermediário, o ângulo é reduzido para cerca de $15^{\circ}$;
+- para vento alto, o ângulo é elevado para cerca de $90^{\circ}$.
+
+Essa lógica é utilizada porque a posição da pá precisa variar com a intensidade do vento: em ventos fracos, a pá deve permanecer em uma configuração mais equilibrada; em ventos médios, o sistema busca maior eficiência; e em ventos fortes, a pá é posicionada para reduzir a carga e proteger o mecanismo. O movimento do servomotor é feito de forma gradual, em passos pequenos, para evitar alterações bruscas e garantir uma atuação mais segura.
+
+No modo manual, a posição da pá pode também ser definida diretamente por comando remoto, permitindo que o operador escolha o ângulo desejado quando necessário.
+
 ### Protocolos e tópicos MQTT
 O firmware publica e subscreve os seguintes tópicos:
 - aerogerador: telemetria em formato JSON contendo ângulo  da torre, ângulo da  biruta, ângulo relativo, posição da pá e potência.
