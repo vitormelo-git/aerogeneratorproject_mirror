@@ -168,13 +168,13 @@ Exemplo de mensagem de telemetria do aerogerador:
 - pa: posição da pá (valor de atuação/controle).
 - potencia: potência estimada ou calculada.
 
-## Videos e imagens do funcionamento do projeto
+## Vídeos e imagens do funcionamento do projeto
 
-Para demostrar o funcionamento do projeto, foi fotografado a sua montagem
+Para demostrar o funcionamento do projeto, foi fotografada a sua montagem:
 
 <img src="./imagens/Aerogerador.jpeg" width="400" alt="Esquema do Aerogerador">
 
-Além disso, para confimação do funcionamento do projeto, realizou-se o video abaixo
+Além disso, para confimação do funcionamento do projeto, realizou-se o vídeo apresentado abaixo:
 
 ![Demonstração do Painel](./imagens/Aerogerador_vid.mp4)
 
