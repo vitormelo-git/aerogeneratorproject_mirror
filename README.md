@@ -1,7 +1,7 @@
 # Projeto de Controle de Aerogerador
 
 ## Descrição
-Este projeto consiste no desenvolvimento de um sistema embarcado para monitoramento e controle de um aerogerador, com ênfase na aquisição de dados angulares, atuação sobre os subsistemas mecânicos e transmissão de telemetria em tempo real. O firmware é implementado em C para a plataforma ESP32, utilizando ESP-IDF por meio do ambiente PlatformIO. A solução integra aquisição sensorial, controle de atuadores, comunicação sem fio e supervisão remota por meio de protocolos de rede.
+Este projeto desenvolvido para a disciplina SEL0373 - Projetos em IOT - consiste no desenvolvimento de um sistema embarcado para monitoramento e controle de um aerogerador, com ênfase na aquisição de dados angulares, atuação sobre os subsistemas mecânicos e transmissão de telemetria em tempo real. O firmware é implementado em C para a plataforma ESP32, utilizando ESP-IDF por meio do ambiente PlatformIO. Ele integra a aquisição sensorial, o controle de atuadores, a comunicação sem fio e a supervisão remota por meio de protocolos de rede.
 
 ## Objetivos
 - Implementar um sistema de medição e controle das posições da torre e da pá do aerogerador.
