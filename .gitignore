@@ -11,3 +11,12 @@ sdkconfig.*
 *.bin
 *.elf
 *.map
+# Arquivos auxiliares gerados pela compilação do LaTeX
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.toc
+*.xdv
+*.synctex.gz

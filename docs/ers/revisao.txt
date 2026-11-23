@@ -1,0 +1,670 @@
+                                       Engenharia de Software – SEL0375
+                                           Prof. Ivan Nunes da Silva
+
+
+
+Projeto Parcial: Sistema de controle de inclinação da pá e de rotação
+                                           de aerogeradores
+
+                            Vitor Gabriel Saturnino de Melo – Nº USP: 14611599
+                               João Pedro Muto Cisotto – Nº USP: 14761684
+                           Brunno Santos Orquisa de Carvalho – Nº USP: 14562188
+                            João Augusto Marcon de Castro – Nº USP: 14747152
+
+
+1     Introdução
+
+1.1    Propósito
+
+  Esta ERS documenta as necessidades e os requisitos
+do sistema de controle e supervisão do protótipo de
+aerogerador encontrado no repositório. Destina-se aos
+desenvolvedores, operadores de laboratório e avaliado-
+res acadêmicos e estabelece uma base rastreável para                     Tabela 1: Definições, siglas e abreviações
+revisão e testes.
+                                                                Termo                         Definição
+  A organização segue o índice IEEE 830/98 re-
+produzido nos slides 18–20 do material ENG-                     ERS                           Especificação de Requisitos de
+SOFT_Aula_04.pdf. A norma integral não foi forne-                                             Software.
+                                                                IEEE                          Institute of Electrical and
+cida nem consultada; a aderência declarada refere-se                                          Electronics Engineers.
+à estrutura e às orientações disponíveis na aula, sem           DFD                           Diagrama de fluxo de dados:
+certificação de conformidade normativa integral. IEEE                                         entidades, processos, depósitos
+830 é uma referência de especificação de requisitos, não                                      e fluxos de informação.
+uma exigência de diagramação de artigo científico em            ESP32 / ESP-IDF               Microcontrolador e framework
+                                                                                              utilizados pelo firmware.
+duas colunas.
+                                                                I2C / ADC / PWM               Barramento de sensores,
+   Método: análise estática do README, firmware,                                              conversão analógico-digital e
+                                                                                              modulação por largura de
+servidor e interfaces. Não foram executados ensaios
+                                                                                              pulso.
+físicos, testes de rede ou medições de desempenho. “Im-         MQTT / broker                 Protocolo de publicação e
+plementado” indica evidência no código, não aprovação                                         assinatura e servidor que
+experimental. Requisitos de evolução são identifica-                                          distribui mensagens.
+dos como propostos e dependem de aprovação. Cada                QoS / retain                  Nível de entrega MQTT e
+                                                                                              opção de reter a última
+requisito possui identificação e critério de aceitação.
+                                                                                              mensagem de um tópico.
+                                                                Socket.IO / JSON              Canal de eventos entre servidor
+                                                                                              e navegador e formato de
+                                                                                              dados estruturados.
+                                                                Yaw / pitch                   Orientação horizontal da torre
+1.2    Escopo do produto                                                                      e ângulo de passo da pá.
+                                                                α, β, θ, γ                    Ângulos da torre, biruta,
+                                                                                              relativo e pá, respectivamente,
+  O produto é o Sistema de Controle e Supervi-                                                em graus.
+são de Aerogerador, composto pelo firmware ESP32,               RF / RNF / RI                 Requisito funcional, não
+ponte Node.js e páginas de supervisão. Deve adquirir                                          funcional e de interface.
+ângulos da torre e da biruta, orientar a torre, ajustar o       Offset                        Referência angular subtraída
+passo da pá, estimar potência e permitir monitoramento                                        da leitura após calibração.
+e comandos remotos por unidade.
+   O protótipo utiliza potenciômetro como referência
+local de intensidade do vento. O modo externo utiliza
+dados de outro sistema pelo tópico MQTT climatic.
+O produto não realiza medição elétrica de potência,
+controle de conexão à rede elétrica ou certificação de
+segurança de uma turbina comercial. O cadastro per-
+sistente e a consulta de histórico em MongoDB não
+pertencem à implementação operacional atual.
+
+
+                                                            1
+1.3    Definições, siglas e abreviações                                         Tabela 2: Perfis de usuário
+
+1.4    Referências                                               Perfil              Uso esperado         Conhecimento
+                                                                                                          esperado
+ 1. SILVA, Ivan Nunes da. Engenharia de Software:
+                                                                 Operador de         Selecionar unidade, Navegação web e
+    Unidade 3 – Fase de Análise, Aula 4. Material for-           laboratório         modo, alvos e         treinamento sobre
+    necido pelo usuário, 10 páginas de PDF, slides 1–20.                             calibração; observar limites mecânicos e
+    Necessidades e viabilidade: slides 3–9; requisitos e                             indicadores.          referências
+                                                                                                           angulares.
+    índice IEEE 830/98: slides 14–20.
+                                                                 Desenvolvedor       Configurar firmware, C, ESP-IDF,
+                                                                                     rede, identificadores JavaScript, MQTT
+ 2. IEEE. IEEE Recommended Practice for Software                                     e software de         e instrumentação.
+    Requirements Specifications, IEEE Std 830-1998.                                  supervisão.
+    Referência indicada na aula; utilizada indireta-             Docente e avaliador Revisar requisitos e Engenharia de
+    mente pelo índice reproduzido no material.                                       avaliar               software e
+                                                                                     demonstrações.        interpretação de
+                                                                                                           ensaios.
+ 3. Repositório local aerogeneratorproject_mirror,               Equipe do sistema Fornecer direção e Contrato JSON,
+    consultado em 08/10/2026:           README.md,               climático           velocidade externas. unidades e tópicos
+    platformio.ini, package.json, src/main.c,                                                              MQTT.
+    módulos              src/controle_aerogerador,
+    src/controle_pa,         src/rede_comunicacao,
+    index.js,      index.html,     frota.html   e                2.3      Características do usuário
+    src/models/aerogerador.js.                                     Esses perfis representam interessados no projeto; não
+                                                                 há controle de acesso por perfil implementado.
+1.5    Visão geral da ERS
+                                                                 2.4      Restrições gerais
+   A Seção 2 apresenta contexto, funções, usuários, res-
+trições e dependências. A Seção 3 especifica funções,              A placa selecionada é ESP32 DOIT DevKit V1, com
+interfaces, desempenho, limitações e qualidade. O Apên-          ESP-IDF no PlatformIO. A montagem exige dois sen-
+dice A registra análise de necessidades e viabilidade; o B       sores MT6701, motor de passo, driver compatível, ser-
+contém DFD de contexto, decomposição e dicionário de             vomotor e potenciômetro. A operação remota depende
+dados; o C apresenta rastreabilidade, lacunas e revisão.         de Wi-Fi, broker MQTT e servidor Node.js. Porta
+Essa organização conserva o índice da aula e contempla           serial, rede e identificador precisam ser adaptados à
+os três itens da atividade.                                      bancada. Não há orçamento, prazo de entrega, meta
+                                                                 de disponibilidade ou ensaio de vida útil informado no
+                                                                 repositório.
+2     Descrições gerais
+                                                                 2.5      Suposições e dependências
+2.1    Perspectivas do produto
+                                                                    Pressupõem-se alimentação e montagem adequadas,
+   O sistema integra uma bancada eletromecânica e uma            referências mecânicas conhecidas antes da calibração e
+infraestrutura de rede. O firmware concentra aquisição           identificadores únicos na frota. O modo externo pressu-
+e atuação; o broker externo transporta mensagens; a              põe que a origem publique valores numéricos em m/s
+ponte Node.js encaminha telemetria e comandos entre              e graus. A exibição de gráficos depende da biblioteca
+MQTT e Socket.IO. O navegador apresenta frota e                  carregada pela página. A faixa externa de 0–4 m/s
+painel individual. O produto depende do broker e da              é um parâmetro de escala do protótipo; não constitui
+rede para supervisão remota, mas a lógica automática             limite físico comprovado de segurança.
+local é executada no ESP32.
+   O servidor guarda localizações em memória. Há um
+esquema Mongoose isolado, com nome de coleção pro-               3        Requisitos específicos
+visório, mas sem importação, conexão ou gravação pelo
+servidor atual. Portanto, não se presume persistência            3.1      Requisitos funcionais
+de telemetria.
+                                                                   Todos os RF abaixo têm prioridade essencial para o
+                                                                 escopo atual. Os critérios descrevem ensaios a realizar;
+2.2    Funções do produto                                        seu registro aqui não significa que foram executados.
+
+   As funções principais são leitura e calibração angu- 3.1.1 RF01 – Aquisição angular
+lar, cálculo do erro de orientação, atuação da torre e
+pá em três modos, estimativa de potência, publicação       Introdução: Disponibilizar a orientação da torre e
+de telemetria, envio de localização estática, visualiza- biruta.
+ção de frota e emissão de comandos direcionados por        Entradas: Duas leituras MT6701 por I2C e offsets
+identificador.                                           em RAM.
+
+
+                                                             2
+   Processamento: Decodificar 14 bits e converter por                Processamento: Não atuar para −20 < θ < 20;
+360/16384; subtrair offset e corrigir resultado negativo          fora dessa faixa, truncar erro para inteiro e converter
+adicionando 360.                                                  para passos usando 2048 passos/volta; liberar saídas ao
+   Saídas: Ângulos em graus; retorno −1 na falha de               fim.
+leitura.                                                             Saídas: Sequência elétrica para o motor.
+   Aceitação: Com offset zero, simular valor bruto 8192              Aceitação: Verificar ausência de movimento em 19◦
+e verificar 180◦ ; simular erro I2C e verificar retorno −1.       e atuação em 20◦ e −20◦ ; falha de leitura deve impedir
+   Evidência e situação: Implementado em sensor_                  essa atuação.
+angulo.c; resolução digital não comprova precisão fí-                Evidência e situação: Implementado em sensor_
+sica.                                                             angulo.c; o movimento é aberto durante a sequência
+                                                                  de passos, sem garantia de erro final.
+3.1.2   RF02 – Calibração dos sensores
+   Introdução: Definir a posição corrente como zero               3.1.6   RF06 – Posicionamento manual
+lógico.                                                             Introdução: Permitir alvos de torre e pá definidos
+   Entradas: Comando com ID correspondente e                      pelo operador.
+calibrar=1.                                                         Entradas: Modo 1, ID correspondente e campos
+   Processamento: Solicitar calibração; atualizar os              gerador e helice presentes juntos.
+dois offsets somente se ambas as leituras forem válidas.            Processamento: Consumir o comando pendente;
+   Saídas: Novas referências angulares e registro serial.         usar menor diferença angular para torre, sem movi-
+   Aceitação: Após leituras válidas e calibração, nova            mento quando módulo menor que 2◦ ; limitar pá a 0–180
+leitura na mesma posição deve indicar aproximadamente             e mover em 50 incrementos.
+zero; falha de um sensor não deve alterar os offsets.               Saídas: Comandos aos dois atuadores.
+   Evidência e situação: Implementado em rede.c,                    Aceitação: Com torre em 350◦ e alvo 10◦ , verificar
+main.c e sensor_angulo.c; offsets não persistem após              deslocamento calculado positivo de 20◦ ; pá com alvo
+reinício.                                                         200 deve ser limitada a 180.
+                                                                    Evidência e situação: Implementado em main.c,
+3.1.3   RF03 – Cálculo do ângulo relativo                         sensor_angulo.c, controle_pa.c; conversão do alvo
+                                                                  da pá para inteiro. Não há fila de comandos.
+  Introdução: Representar o desalinhamento entre
+biruta e torre.
+  Entradas: Ângulos válidos da torre e biruta.                    3.1.7   RF07 – Controle automático da pá
+  Processamento: Calcular θ = β − α e ajustar a
+                                                        Introdução: Selecionar pitch pela referência de in-
+diferença para [−180, 180]; manter o último relativo
+                                                      tensidade do vento.
+quando uma leitura falhar.
+                                                        Entradas: ADC local 0–4095 ou velocidade externa.
+  Saídas: Erro angular assinado.
+                                                        Processamento: Mapear entrada para 0–100%; ado-
+  Aceitação: Para torre 350◦ e biruta 10◦ , obter 20◦ ;
+                                                      tar 45◦ abaixo de 28%, 15◦ entre 35 e 75% estritamente,
+para torre 10◦ e biruta 350◦ , obter −20◦ .
+                                                      e 90◦ acima de 82%; nas faixas restantes manter alvo
+  Evidência e situação: Implementado em sensor_
+                                                      anterior.
+angulo.c; último valor não contém indicação de idade.
+                                                        Saídas: PWM da pá; alvo inicial 45◦ .
+                                                        Aceitação: Testar 27%, 36% e 83% e verificar alvos
+3.1.4 RF04 – Seleção de modo                          45, 15 e 90; testar limites 28, 35, 75 e 82 e confirmar
+   Introdução: Selecionar automático (0), manual (1) memória do alvo.
+ou externo (2).                                         Evidência e situação:               Implementado em
+   Entradas: JSON com ID da unidade e modo_           controle_pa.c;    o ângulo  relativo  influencia potência,
+operacao.                                             não  a seleção do alvo  da pá.
+   Processamento: Atualizar modo; o modo inicial é
+0. O modo 1 executa alvos remotos; os demais seguem 3.1.8 RF08 – Uso de dados climáticos externos
+a rotina automática, com fontes externas no modo 2.
+   Saídas: Estado interno de operação.                  Introdução: Substituir referências locais de vento
+   Aceitação: Enviar sucessivamente modos 0, 1 e 2    no modo 2.
+e verificar a origem de dados e a rotina acionada; ID   Entradas:     Tópico climatic, campos vel e ang.
+diferente não deve alterar o modo.                      Processamento:       Saturar velocidade em 0–4 m/s e
+   Evidência e situação: Implementado em rede.c       converter  para porcentagem  inteira; transformar direção
+e main.c; rejeição de valores fora de 0–2 é requisito por  360  − ang, com   uma  correção   de volta. A torre
+proposto RNF04.                                       continua  usando  seu sensor  físico.
+                                                        Saídas: Referências externas para alinhamento e
+                                                      pitch.
+3.1.5 RF05 – Alinhamento automático da torre
+                                                        Aceitação: Com vel=2 e ang=30, obter vento de
+   Introdução: Corrigir orientação nos modos 0 e 2.   50% e direção de 330◦ ; vel=-1 e vel=5 devem resultar
+   Entradas: Ângulos válidos e erro relativo.         em 0% e 100%.
+
+
+                                                              3
+   Evidência e situação: Implementado em rede.c, 3.1.12 RF12 – Supervisão da frota e unidade
+sensor_angulo.c e controle_pa.c; campos podem
+                                                            Introdução: Exibir equipamentos e variáveis ao
+ser atualizados isoladamente e não há prazo de validade.
+                                                         operador.
+                                                            Entradas: Eventos de telemetria e localização.
+3.1.9 RF09 – Estimativa de potência                         Processamento: Criar cartões por ID; abrir painel
+                                                         com ID na URL; filtrar dados por unidade e atualizar
+   Introdução: Produzir indicador calculado para su- indicadores e gráficos; marcar offline se idade exceder
+pervisão.                                                15 s, com verificação a cada 5 s.
+   Entradas: Vento normalizado v, ângulo comandado          Saídas: Frota, painel e estado de comunicação infe-
+da pá γ e relativo θ.                                    rido.
+   Processamento:              Calcular     P        =      Aceitação: Injetar telemetria de duas unidades e
+15,5v 3 η(γ) cos2 (θπ/180), conforme função de efi- verificar cartões distintos e isolamento do painel; suspen-
+ciência abaixo.                                          der uma fonte e verificar offline na primeira verificação
+   Saídas: Indicador numérico de potência estimada. após 15 s.
+   Aceitação: Com vento 100%, pá 15◦ e relativo 0◦ ,        Evidência e situação: Implementado em frota.
+obter 15,5; com vento zero, obter zero.                  html e index.html; estado “Operacional” significa re-
+   Evidência e situação:            Implementado em cepção recente, não diagnóstico mecânico.
+controle_pa.c; a interface indica W, mas não há me-
+dição elétrica nem calibração física comprovada.         3.1.13 RF13 – Encaminhamento de comandos
+                                                                 Introdução: Transportar comandos do navegador
+                                                              ao firmware.
+          
+          γ/15,
+                               0 ≤ γ ≤ 15,
+                                                                 Entradas: Evento enviar_comando, ID e payload
+    η(γ) = 1 − ((γ − 15)/75)2 , 15 < γ ≤ 90,
+                                                             JSON.
+            0,                  90 < γ ≤ 180.
+          
+                                                                 Processamento: Servidor interpreta payload, incor-
+                                                              pora ID e publica em aerogerador/comandos; firmware
+3.1.10   RF10 – Publicação de telemetria                      filtra ID e aceita também aerogerador/controle.
+                                                                 Saídas: Comando MQTT direcionado.
+   Introdução: Transmitir estado por unidade ao su-              Aceitação: Enviar comando no painel e capturar
+pervisório.                                                   JSON com ID escolhido; mensagem para outra unidade
+   Entradas: ID, torre, biruta, relativo, pá e potência       não deve alterar seu estado.
+estimada.                                                        Evidência e situação: Implementado em index.js
+   Processamento:       Publicar JSON no tópico               e rede.c; envio não confirma execução e não autentica
+aerogerador, QoS 1, sem retenção, quando a verifi-            o operador.
+cação do loop detectar pelo menos 10 s desde o último
+envio.                                                  3.2 Requisitos da interface externa
+   Saídas: Mensagem contendo id,torre,biruta,
+relativo,pa,potencia.                                   3.2.1 Interface com usuário
+   Aceitação: Capturar publicação após o período          RI01: disponibilizar frota.html e index.html?id=
+nominal e validar os seis campos; comprovar destino, <ID> pelo servidor na porta 3000. O painel deve apre-
+QoS e ausência de retain.                               sentar torre, biruta, relativo, pá e potência estimada,
+   Evidência e situação: Implementado em main.c seletor de modos, calibração e campos de alvos. Verificar
+e rede.c; movimentos bloqueantes podem aumentar navegação desde um cartão até a unidade correspon-
+o intervalo. Os campos não representam amostragem dente. O ID padrão do painel é 1, enquanto a unidade
+simultânea.                                             configurada no firmware deve ser conferida antes do
+                                                        uso.
+3.1.11   RF11 – Localização estática
+                                                              3.2.2   Interface de hardware
+  Introdução: Associar unidade a descrição de local.
+                                                                 Os valores 200 e 1024 usados no PWM são contagens
+  Entradas: ID e texto configurados no firmware.
+                                                              de duty, apesar dos nomes das constantes sugerirem
+  Processamento: Publicar em aerogerador/local
+                                                              largura de pulso. A compatibilidade com o servo deve
+na conexão MQTT, com QoS 1 e retain; guardar local
+                                                              ser verificada em bancada.
+no servidor e reenviar a navegadores recém-conectados.
+  Saídas: Evento Socket.IO localizacao.
+                                                              3.2.3   Interface de software
+  Aceitação: Conectar novo navegador após publica-
+ção e verificar que recebe local pelo cache; reconectar          RI05:    utilizar ESP-IDF/FreeRTOS, drivers
+servidor e verificar recuperação da mensagem retida           I2C/ADC/LEDC, cliente MQTT e cJSON no
+pelo broker.                                                  firmware; Express, MQTT.js e Socket.IO no servidor.
+  Evidência e situação: Implementado em rede.c e              Preservar os eventos telemetria, localizacao e
+index.js; cache do servidor é volátil.                        enviar_comando. Validar a troca de eventos com o
+
+
+                                                          4
+              Tabela 3: Interfaces de hardware                     pode consumir aproximadamente 6 s a 5 RPM, atra-
+                                                                   sando a verificação de envio; a implementação atual
+Interface            Configuração        Verificação               não assegura essa meta.
+                     observada
+                                                                     RNF03 – Indicação de comunicação (imple-
+RI02 – MT6701        Dois barramentos    Conferir ligação e        mentado): a frota deve avaliar idade de telemetria
+                     I2C a 400 kHz;      decodificação.            a cada 5 s e indicar offline para idade maior que 15 s.
+                     SDA/SCL 21/22 e
+                     18/19; endereço                               Testar com relógio controlado. A janela nominal de
+                     0x06 e registrador                            detecção fica entre mais de 15 e cerca de 20 s, sujeita ao
+                     0x03.                                         agendamento do navegador. Atrasos de atuação podem
+RI03 – Torre         GPIOs 26, 33, 25 e Analisar sequência e       causar falso offline.
+                     32; quatro estados driver.
+                     de acionamento;
+                     2048 passos/volta;                            3.4     Limitações de projeto
+                     referência 5 RPM.
+RI04 – Pá/vento      Servo GPIO 13,      Medir PWM e               3.4.1   Padrões
+                     PWM 50 Hz e 13      entrada ADC.
+                     bits; ADC1 canal 6,              Preservar estrutura modular em C e JSON nos contra-
+                     resolução 12 bits.
+                                                    tos de comunicação. Manter identificadores rastreáveis
+                                                    nesta ERS e registrar revisão de requisitos. A referência
+                                                    documental é a IEEE 830/98 conforme a aula; não se
+painel. Mongoose está declarado, mas sua existência estabelece padrão industrial de segurança funcional.
+não implica banco operacional.
+                                                                   3.4.2   Limitações de hardware
+3.2.4       Interface de comunicação
+                                                                     A precisão angular, folga mecânica, torque e limites
+   RI06: usar Wi-Fi e MQTT sobre TCP, na porta                     de curso não foram informados por ensaio. O servo
+1883 configurada, com JSON. Subscrições de comando                 é comandado sem sensor de confirmação; o campo pá
+e clima usam QoS 0; telemetria usa QoS 1; localização              representa o último ângulo comandado. A torre usa
+usa QoS 1 e retain. O encaminhamento de coman-                     sensor para calcular o movimento, mas não fecha a ma-
+dos no servidor não configura QoS explicitamente. Os               lha durante cada sequência de passos. O potenciômetro
+contratos são:                                                     não mede vento físico.
+
+Telemetria: {"id":2,"torre":45.2,                                  3.5     Atributos de qualidade
+             "biruta":60.8,
+             "relativo":15.6,"pa":30,                              3.5.1   Disponibilidade e confiabilidade
+             "potencia":12.4}
+                                                                      O firmware tenta reconectar Wi-Fi após desconexão.
+Local:      {"id":2,
+                                                                   Não há meta quantitativa de disponibilidade verificada.
+             "local":"Bancada"}
+                                                                   RNF04 – Validação de entrada (proposto, es-
+Comando:    {"id":2,"modo_operacao":1,
+                                                                   sencial): rejeitar JSON inválido, tipos não numéricos,
+             "calibrar":0,
+                                                                   valores não finitos, modo fora de 0–2 e ângulo de torre
+             "gerador":45,"helice":15}
+                                                                   fora de [0, 360) antes de alterar estado. Verificar cada
+Clima:      {"vel":2.0,"ang":30.0}
+                                                                   caso e garantir que o estado anterior seja preservado.
+Os exemplos definem formato, não medições reais. Uni-              A implementação verifica principalmente presença e ID,
+dades: graus nos ângulos; m/s em vel; potência esti-               sem validação completa de tipos e faixas.
+mada exibida como W. Não há timestamp, modo efetivo                   RNF05 – Validade dos dados (proposto, alta):
+ou confirmação de comando na telemetria atual.                     sinalizar falha de sensor e, no modo externo, suspender
+                                                                   novas atuações automáticas quando não houver par
+                                                                   climático válido há mais de 15 s. Retomar após par
+3.3     Requisitos de desempenho                                   válido e registrar transição. A idade limite e a estratégia
+                                                                   de parada exigem revisão mecânica. Atualmente o
+   RNF01 – Temporização nominal (implemen-                         último dado climático permanece utilizável sem limite
+tado): utilizar referência de publicação de 10 s, inter-           de idade.
+polação do servo em 50 incrementos com espera de 20
+ms e espera final do loop de 10 ms. Verificar constantes
+                                                         3.5.2 Segurança
+e medir comportamento em bancada. Essas esperas não
+garantem período fixo do ciclo.                            RNF06 – Controle de acesso e configuração
+   RNF02 – Prazo de telemetria (proposto, prio- (proposto, alta): exigir autenticação para comandos,
+ridade alta): após separar atuação de comunicação, retirar credenciais do código e da área publicada pelo
+em ensaio de 5 min com motor em movimento e rede servidor e disponibilizar somente arquivos públicos ne-
+de laboratório disponível, nenhuma distância entre pu- cessários. Verificar que usuário não autenticado não
+blicações deverá ultrapassar 12 s. O limite é meta publica comandos e que requisições de arquivos de con-
+sugerida para revisão. O movimento de 180◦ da torre figuração e fonte não retornam conteúdo. Atualmente
+
+
+                                                               5
+não há autenticação do painel; credenciais estão no có-        A     Análise de necessidades
+digo e Express publica o diretório do projeto. Nenhum
+segredo é reproduzido neste documento.                         A.1     Reconhecimento do problema e ob-
+   RNF07 – Proteção de transporte (proposto,                           jetivos
+alta): para operação fora da rede controlada da ban-
+                                                                  Uma bancada de aerogerador exige relacionar direção
+cada, adotar HTTPS e MQTT com TLS e validar cer-
+                                                               de referência, orientação da torre e passo da pá, além de
+tificados; comprovar rejeição de certificado inválido. O
+                                                               observar o resultado dos ajustes. A operação somente
+transporte configurado atualmente não demonstra crip-
+                                                               local dificulta a supervisão de várias unidades e a repe-
+tografia. Escopo acadêmico não constitui evidência de
+                                                               tição de ensaios. O software existente é adequado como
+segurança operacional comercial.
+                                                               base de reengenharia: integra sensores e atuadores com
+                                                               supervisão web e pode receber dados de uma equipe
+                                                               externa.
+3.5.3   Manutenibilidade                                          Os objetivos globais são permitir orientação e pitch
+                                                               reproduzíveis, centralizar observação por unidade, redu-
+  RNF08 – Organização e configuração (parcial):                zir necessidade de intervenção física e tornar explícito o
+conservar módulos de aquisição, atuação e rede com             comportamento do protótipo para validação acadêmica.
+responsabilidades separadas e documentar parâmetros            Não há estudo de mercado ou dados de concorrentes;
+de ID, local, portas e escalas. Verificação por revisão        a destinação observada é laboratório de ensino, e não
+de dependências e configuração. A separação existe,            produção em larga escala.
+mas credenciais e parâmetros ainda estão embutidos no
+código.
+                                                               A.2     Necessidades dos interessados
+
+                                                                       Tabela 4: Necessidades dos interessados
+3.6     Outros requisitos
+                                                               ID            Necessidade    Resultado       Atendimento
+3.6.1   Base de dados                                                                       esperado
+                                                               N01           Conhecer a      Leituras e       RF01–RF03.
+   Não há requisito de histórico persistente no escopo                       orientação      diferença
+operacional atual. RNF09 – Histórico (proposto,                              relativa.       angular
+prioridade opcional): caso aprovado, integrar ar-                                            observáveis.
+mazenamento com ID, valores, instante de recepção              N02           Ajustar o       Modos e alvos RF04–RF06,
+                                                                             protótipo sem remotos por        RF13.
+e índices de consulta; demonstrar recuperação após
+                                                                             acesso          ID.
+reinício. O esquema src/models/aerogerador.js é                              contínuo à
+apenas ponto de partida e contém coleção provisória.                         bancada.
+Prazo de retenção e capacidade devem ser definidos             N03           Adaptar pitch Atuação            RF07.
+antes da implementação.                                                      à intensidade gradual e
+                                                                             de referência. faixas
+                                                                                             previsíveis.
+                                                               N04           Integrar fonte Contrato          RF08, RI06.
+                                                                             climática de    externo e
+3.6.2   Operações                                                            outra equipe. escala
+                                                                                             documentada.
+   Iniciar servidor com nodeindex.js; configurar e gra-        N05           Observar efeito Telemetria,      RF09–RF12.
+var firmware pelo PlatformIO. Antes de comandar movi-                        dos ajustes e estimativa e
+                                                                             comunicação. frota.
+mentos, conferir identificação da unidade, montagem e
+                                                               N06           Evitar          Validação e      RNF04–
+referência de calibração. RNF10 – Confirmação de                             atuações a      detecção de      RNF05,
+comandos (proposto, alta): incluir identificador de                          partir de       dado antigo.     propostos.
+comando e resposta com resultado aplicado/rejeitado e                        informação
+modo efetivo; testar que cada comando recebível pode                         inválida.
+                                                               N07           Evoluir e       Configuração, RNF06–
+ser correlacionado à resposta. Os alertas atuais do
+                                                                             manter o        acesso e rastre- RNF08,
+navegador confirmam envio, não execução.                                     sistema de      abilidade.       Apêndice C.
+                                                                             forma
+                                                                             controlada.
+
+3.6.3   Adaptação ao local
+
+  Alterar porta de gravação, ID, descrição de local, A.3 Informações de entrada e saída
+parâmetros de rede e escala climática conforme bancada.
+A calibração é volátil; após reinício, a referência precisa   Entram leituras angulares, ADC do potenciômetro,
+ser verificada. Custos, cronograma, limites físicos e direção/velocidade externas e comandos de modo, cali-
+responsáveis pela aprovação permanecem pendentes de bração e alvos. Saem sinais de acionamento do motor
+definição.                                                  e servo, ângulos, estimativa de potência, localização
+
+
+                                                           6
+estática e estado de comunicação inferido pelo navega-   Os fluxos externos F1–F6 são iguais no contexto e
+dor. Não há confirmação de posição física da pá nem na decomposição: comandos do operador, informações
+medição elétrica de geração.                           exibidas, leituras locais, dados climáticos, sequência do
+                                                       motor e sinal PWM. F7–F9 são fluxos internos adicio-
+                                                       nais.
+A.4     Estudo de viabilidade
+   Técnica: os módulos e a montagem descrita de-                B.2         DFD de contexto
+monstram uma solução implementável com tecnologias
+presentes no projeto. A confirmação de funcionamento
+                                                                                                          Operador
+demanda ensaios físicos, compatibilidade de versões e
+disponibilidade do broker. Desempenho durante movi-
+                                                                                                                              F2: indicadores,
+mentos e tratamento de falhas são riscos prioritários.           Sensores MT6701
+                                                                                   F1: comandos
+                                                                                                                              gráficos e frotaMotor/driver
+                                                                 e potenciômetro
+   Econômica: comparar aquisição de ESP32, sen-                                      F3: leituras                            F5: sequência        da torre
+
+sores, atuadores, alimentação e driver; iniciação por                                                         0
+                                                                                                    Controle e supervisão
+montagem e treinamento; desenvolvimento e ensaios;                                                    do aerogerador
+manutenção e infraestrutura de rede. Benefícios espe-                                F4: vel, ang                              F6: PWM
+                                                                 Origem climática                                                                Servo da pá
+rados incluem repetibilidade e redução de intervenção
+manual. Não há valores ou horas registrados; portanto
+                                                                                Figura 1: DFD de contexto do sistema
+não é possível afirmar retorno financeiro ou orçamento
+aprovado. Recomenda-se somar custos de hardware,
+montagem, desenvolvimento, teste e manutenção, com
+cotação e horas definidas pela equipe.                          B.3         DFD de nível 1
+   Legal: verificar licença do projeto e das dependên-
+cias antes de redistribuição e autorização de uso da                                   F1: comandos
+                                                                                                                            local/gráficos
+infraestrutura compartilhada. O README remete a                                                        5.0 Supervisão web
+                                                                                                                                             D2 Cache de locais
+                                                                        Operador                            e ponte de
+LICENSE, enquanto package.json declara ISC; essa                                                           mensagens
+                                                                                                                                             e gráficos em RAM
+                                                                                                                                cache
+informação deve ser conciliada em revisão. Não foi                                      F2: exibição
+
+realizada auditoria jurídica.                                                                                   F8: telemetria/local
+                                                                                                                                F4: vel, ang
+   Operacional e prazo: o público previsto possui trei-                         F7: comando por ID
+namento de laboratório; a operação requer identificação                2.0 Receber                        4.0 Estimar
+                                                                                                           e publicar                        Origem climática
+                                                                        comandos
+correta e limites mecânicos conhecidos. Cronograma e                e dados externos                      estado/local
+
+capacidade de equipe não foram informados, impedindo                                 modo, alvos, clima
+conclusão sobre viabilidade de prazo.                                                                           estado para cálculo
+
+
+                                                                                                                                                1.0 Adquirir
+                                                                   3.0 Controlar torreF9: referênciasD1 Estado e offsetsleituras/relativo
+A.5     Alternativas e decisão sugerida                                   e pá        pá comandada       em RAM calibração/offsets
+                                                                                                                                                  e calibrar
+                                                                                                                                               leituras locais
+
+   As alternativas são manter apenas controle local, usar
+                                                                                            F6
+                                                                                             :P
+
+
+
+
+                                                                F5: sequência
+cliente MQTT genérico para ensaios ou evoluir a in-                                                                                                    F3: leituras
+                                                                                               W
+                                                                                                M
+
+
+
+
+terface existente. A evolução da base atual é sugerida
+por já reunir firmware e painel por unidade. O cliente                Motor/driver                        Servo da pá
+                                                                                                                                                 Sensores e
+                                                                       da torre                                                                potenciômetro
+genérico é útil como ferramenta de teste; eventual inte-
+gração a plataforma externa deve ser comparada quanto                           Figura 2: DFD de nível 1 do sistema
+a esforço e manutenção. A prioridade sugerida é validar
+a bancada, corrigir entradas e temporização e depois
+                                                          O depósito D1 representa variáveis distribuídas do
+avaliar persistência.
+                                                       firmware, não uma base de dados ou um snapshot atô-
+                                                       mico. D2 agrega o cache de localização do servidor e
+B Diagramas de fluxo de dados as                          séries do navegador, mantidos em memórias distin-
+                                                       tas. O processo 4.0 lê a referência de vento e o relativo
+                                                       presentes no estado para estimar potência; a localiza-
+B.1 Fronteira, notação e balanceamento ção deriva da configuração estática. Os caminhos de
+  O sistema modelado inclui firmware, servidor Node.js comandos e telemetria passam pelo broker MQTT na
+e interface web. Operador, sensores/potenciômetro, implementação.
+atuadores e origem climática são externos. O broker é
+transporte entre componentes e aparece nos contratos B.4 Dicionário de dados e especificação
+de comunicação, sem ser depósito funcional do DFD.
+                                                               de processos
+Setas expressam dados ou comandos de atuação; não
+representam ordem de execução. Retângulos são entida-     1.0: ler sensores, aplicar offsets e calcular relativo;
+des; caixas arredondadas são processos; caixas duplas calibração altera offsets quando leituras são válidas. 2.0:
+são depósitos em memória. Nenhum depósito MongoDB interpretar JSON, selecionar ID de comando e atualizar
+é apresentado como operacional.                        variáveis; clima não contém filtro de ID no código. 3.0:
+
+
+                                                            7
+                                                            escolher política conforme modo e produzir saídas para
+                                                            atuadores. 4.0: calcular indicador e publicar estado
+                                                            periodicamente e local na conexão. 5.0: encaminhar
+                                                            mensagens, manter cache e apresentar interface. Essas
+                                                            funções são rastreáveis aos RF da Seção 3.
+
+
+                                                            C     Rastreabilidade, lacunas e re-
+                                                                  visão
+                                                            C.1      Matriz de rastreabilidade
+        Tabela 5: Dicionário de dados
+
+Fluxo         Conteúdo e domínio Origem/destino                       Tabela 6: Matriz de rastreabilidade
+              esperado
+                                                            Origem        Requisitos    Evidências      Processo/validação
+F1/F7        ID inteiro, modo      Operador → 5.0 →
+             0–2, calibrar 0/1,    2.0.                     N01           RF01–RF03,    sensor_         1.0; conversão,
+             alvos torre em graus                                         RI02          angulo.c        calibração e
+             e pá 0–180.                                                                                wrap.
+             Tipos/faixas são                               N02           RF04–RF06,    main.c,         2.0/3.0/5.0;
+             contrato esperado;                                           RF13          rede.c,         ID, modos e
+             validação atual                                                            index.js        alvos.
+             incompleta.
+                                                            N03           RF07, RI04    controle_pa. 3.0; limiares e
+F2           Ângulos, potência     5.0 → operador.                                      c               PWM.
+             estimada,
+                                                            N04           RF08, RI06    rede.c,         2.0/3.0; escala
+             localização, gráficos
+                                                                                        módulos de      e direção.
+             e estado de
+                                                                                        controle
+             recepção.
+                                                            N05           RF09–RF12,    controle_pa. 4.0/5.0;
+F3           Valores digitais      Sensores → 1.0.
+                                                                          RNF01–        c, main.c,      fórmulas,
+             MT6701 de 14 bits e
+                                                                          RNF03         páginas e       MQTT e
+             ADC 0–4095; erro
+                                                                                        servidor        idade.
+             de leitura angular.
+                                                            N06           RNF04–        Lacunas nos     Ensaios de
+F4           vel numérica em       Origem climática →
+                                                                          RNF05         consumidores rejeição e
+             m/s e ang em graus, 2.0.
+                                                                                        de JSON e no expiração
+             esperado [0, 360).
+                                                                                        estado          propostos.
+             Saturação de vel 0–4
+                                                                                        climático
+             ocorre no
+             consumidor.                                    N07           RNF06–        Fontes de rede, Revisão de
+                                                                          RNF08,        servidor e      acesso,
+F5           Sequência de quatro 3.0 → driver.
+                                                                          RNF10         organização     configuração e
+             níveis GPIO,
+                                                                                        modular         confirmação.
+             direção e número de
+             passos derivados do
+             erro.
+F6           Duty PWM de 13        3.0 → servo.
+             bits a 50 Hz,
+             mapeado do ângulo                              C.2      Lacunas relevantes da base atual
+             alvo.
+F8           JSON de telemetria 4.0 → 5.0.                   1. A atuação bloqueante pode atrasar telemetria e
+             e de local; eventos                                consumir comandos com atraso. O relativo e a po-
+             Socket.IO com ID                                   tência são calculados antes de alguns movimentos;
+             textual.                                           o pacote não deve ser interpretado como estado
+F9           Modo, alvos, offsets, Estado interno ↔
+             referências           processos.
+                                                                sincronizado após atuação.
+             angulares e de vento
+             e ângulo comandado                              2. A entrada climática não tem validade temporal, e
+             da pá.                                             a transformação angular corrige apenas uma volta.
+                                                                Valores extremos exigem normalização e validação
+                                                                adicionais.
+
+                                                             3. O modo selecionado na interface não é confirmado
+                                                                pelo dispositivo. Calibração e atuação não possuem
+                                                                resposta correlacionada ao comando; múltiplos co-
+                                                                mandos podem sobrescrever variáveis pendentes.
+
+                                                             4. A estimativa de potência não comprova geração
+                                                                elétrica e o ângulo da pá não é medido. Qualquer
+                                                                conclusão de eficiência física exige instrumentação
+                                                                e ensaio.
+
+
+                                                        8
+ 5. O modelo MongoDB não possui integração opera-
+    cional. Cache e gráficos são voláteis, sem histórico
+    recuperável.
+ 6. Segurança de acesso, gestão de segredos, restrição
+    de arquivos estáticos e tratamento completo de
+    mensagens precisam de evolução antes de ampliar
+    o ambiente de uso.
+
+C.3     Plano de revisão e aceitação
+  Revisar primeiro nomes, unidades, faixas, fronteira
+dos DFDs e critérios de aceitação com a equipe. Execu-
+tar testes de funções para conversões e limiares; testes
+de integração para MQTT e Socket.IO; ensaios de ban-
+cada para atuação, calibração e temporização. Registrar
+para cada ID resultado, versão do código, condições
+e evidências. O script de teste do package.json é um
+marcador sem suíte implementada; não há resultados
+de testes fornecidos que permitam declarar os RF apro-
+vados.
+  São decisões pendentes: limites mecânicos e estra-
+tégia de falha, metas RNF02/RNF05, necessidade de
+histórico, licenciamento, orçamento, cronograma e apro-
+vação dos requisitos propostos. Alterações devem regis-
+trar versão, justificativa e requisitos afetados.
+  Registro de revisão: versão 1.0, 08/10/2026, ela-
+boração por análise do repositório e da aula. Apro-
+vação do responsável acadêmico:                         .
+Aprovação da equipe:                            . Data:
+               .
+
+
+
+
+                                                            9
+
