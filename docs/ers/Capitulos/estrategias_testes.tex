@@ -1,3 +1,98 @@
-% Capítulo a ser redigido nas próximas etapas do projeto.
-% Para incluí-lo no relatório, descomente \input{Capitulos/estrategias_testes} em Main.tex.
-% \section{Estratégias de testes}
+\section{Estratégias de Testes Realizadas no Software}\label{sec:testes}
+
+\subsection{Níveis de teste}
+\begin{itemize}
+\item \textbf{Unitário:} as funções do firmware foram executadas no computador (gcc 13.3), sem a ESP32. Os cabeçalhos do ESP-IDF foram substituídos por \textit{stubs} instrumentados: o I2C devolve uma leitura programada ou um erro, as GPIOs e \texttt{esp\_rom\_delay\_us} contam os passos e o sentido do motor, o LEDC registra o \textit{duty} e \texttt{vTaskDelay} acumula o tempo. Assim os testes são repetíveis e não dependem da maquete.
+\item \textbf{Integração:} o tratamento das mensagens MQTT do firmware (\texttt{rede.c}) foi exercitado com um subconjunto do cJSON; o servidor-ponte (\texttt{index.js}) foi executado em Node.js 22 com MQTT e Socket.IO simulados, verificando encaminhamento, validação e os arquivos servidos por HTTP.
+\item \textbf{Sistema:} roteiros na maquete, com ESP32, sensores, motor, servo e broker do laboratório (Tabela~\ref{tab:roteiro}).
+\item \textbf{Aceitação:} os resultados esperados são os da coluna ``Verificação prevista'' das Tabelas~\ref{tab:rf} e~\ref{tab:rnf}.
+\end{itemize}
+
+\subsection{Projeto dos casos de teste}
+\begin{itemize}
+\item \textbf{Classes de equivalência e valores-limite:} limiares de vento (27/28, 35/36, 74/75 e 82/83\%), tolerância de alinhamento ($19^\circ$ e $20^\circ$), faixa da pá (abaixo de $0^\circ$ e acima de $180^\circ$), velocidade externa ($-1$, 2 e 5~m/s) e ângulos fora de uma volta ($720^\circ$, $800^\circ$, $-400^\circ$).
+\item \textbf{Tabela de decisão:} combinações de modo, presença de alvos e ID de destino.
+\item \textbf{Robustez:} JSON malformado, tipos incorretos, campos ausentes, IDs inválidos e falha de leitura do sensor.
+\item \textbf{Segurança:} cliente sem credencial, acesso HTTP ao código-fonte e injeção de HTML.
+\item \textbf{Inspeção de código:} requisitos de tempo e concorrência que dependem do hardware.
+\end{itemize}
+
+\subsection{Execução e resultados}
+Foram executados 46 casos automatizados: 35 no firmware (Tabela~\ref{tab:ct_firmware}) e 11 no servidor (Tabela~\ref{tab:ct_servidor}). Destes, 29 foram aprovados e 17 reprovados. Os casos reprovados estão descritos na Seção~\ref{sec:falhas}. Os testes podem ser repetidos com \texttt{make -C test/host run} e \texttt{node test/node/teste\_ponte.js .}, depois de aplicada a alteração do repositório descrita na Seção~\ref{sec:correcoes}.
+
+% Tabelas 15 e 16 em largura total, na mesma página.
+\begin{table*}[!t]\centering\footnotesize
+\caption{Casos de teste do firmware (código original, commit 74398db).}\label{tab:ct_firmware}
+\begin{tabularx}{\textwidth}{@{}llYll@{}}\toprule
+\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}\\\midrule
+CT01 & RF01 & Leitura digital 8192 resulta em $180^\circ$ & 180.000 & Aprovado\\
+CT02 & RF01 & Falha de I2C sinalizada como leitura inválida & $-1$ & Aprovado\\
+CT03 & RF02 & Calibração zera torre e biruta & 0,00 / 0,00 & Aprovado\\
+CT04 & RF02 & Falha na calibração preserva os offsets & 0,00 (offset mantido) & Aprovado\\
+CT05 & RF03 & Torre $350^\circ$, biruta $10^\circ$: $\theta = +20^\circ$ & $+20{,}02^\circ$ & Aprovado\\
+CT06 & RF03 & Torre $10^\circ$, biruta $350^\circ$: $\theta = -20^\circ$ & $-20{,}02^\circ$ & Aprovado\\
+CT07 & RF05 & $\theta = 19^\circ$: não atua & 0 passos & Aprovado\\
+CT08 & RF05 & $\theta = +20^\circ$: $113\pm1$ passos horários & 113 passos & Aprovado\\
+CT09 & RF05 & $\theta = -20^\circ$: $113\pm1$ passos anti-horários & $-113$ passos & Aprovado\\
+CT10 & RF06 & Manual $350^\circ \to 10^\circ$: $+20^\circ$ ($113\pm1$ passos) & 108 passos & \textbf{Reprovado}\\
+CT11 & RF06 & Alvo dentro da tolerância de $2^\circ$: não move & 0 passos & Aprovado\\
+CT12 & RF06 & Pá limitada a $180^\circ$ & $180^\circ$, duty 1024 & Aprovado\\
+CT13 & RF06 & Pá limitada a $0^\circ$ & $0^\circ$, duty 200 & Aprovado\\
+CT14 & RF07 & Vento 27/36/83\%: pá 45/15/$90^\circ$ & 45/15/$90^\circ$ & Aprovado\\
+CT15 & RNF01 & Transição do servo em 50 passos de 20~ms & 50 passos, 1000~ms & Aprovado\\
+CT16 & RF07 & Histerese: 30\% mantém a posição & $90^\circ$ & Aprovado\\
+CT17 & RF08 & 2~m/s e $30^\circ$: 50\% e $330^\circ$ & 50\% / $330{,}0^\circ$ & Aprovado\\
+CT18 & RF08 & Saturação: 5~m/s$\to$100\%; $-1$~m/s$\to$0\% & 100\% / 0\% & Aprovado\\
+CT19 & RF09 & Potência 0 sem vento; 15,5 com $v = 1$, $\gamma = 15^\circ$, $\theta = 0$ & 0,00 / 15,50~W & Aprovado\\
+CT20 & RNF03 & \texttt{ang} $= 800$ normalizado em $[0, 360)$ & $-80{,}0^\circ$ & \textbf{Reprovado}\\
+CT21 & RNF03 & \texttt{ang} $= -400$ normalizado em $[0, 360)$ & $400{,}0^\circ$ & \textbf{Reprovado}\\
+CT22 & RNF03 & Alvo manual $720^\circ$ com torre em $0^\circ$: não gira & 2048 passos & \textbf{Reprovado}\\
+CT23 & RNF03 & Falha de sensor não publica valor inválido & torre $= -1{,}0$ publicada & \textbf{Reprovado}\\
+CT24 & RNF01 & Espera ativa contínua menor que 5~s & 6,00~s contínuos & \textbf{Reprovado}\\
+CT25 & RF04, RF12 & Comando para outro ID ignorado & modo inalterado (1) & Aprovado\\
+CT26 & RF02 & Pedido de calibração aciona a flag & flag ativada & Aprovado\\
+CT27 & RF06 & Alvos manuais recebidos & 45,5 / $15{,}0^\circ$ & Aprovado\\
+CT28 & RNF03 & Modo 7 rejeitado & modo $= 7$ aceito & \textbf{Reprovado}\\
+CT29 & RNF03 & Modo em texto (\texttt{"abc"}) rejeitado & modo $= 0$ aceito & \textbf{Reprovado}\\
+CT30 & RNF03 & Alvo de torre $10^9$ rejeitado & alvo $10^9$ aceito & \textbf{Reprovado}\\
+CT31 & RNF03 & JSON malformado ignorado & ignorado & Aprovado\\
+CT32 & RF08 & Dados climáticos armazenados & 2,0~m/s; $30{,}0^\circ$ & Aprovado\\
+CT33 & RNF03 & Velocidade em texto rejeitada & \texttt{vel} $= 0{,}0$ aceita & \textbf{Reprovado}\\
+CT34 & RF06 & Alvo fora do modo manual descartado & alvo pendente & \textbf{Reprovado}\\
+CT35 & RF10 & Telemetria publicada em \texttt{aerogerador} com ID & JSON com 6 campos e \texttt{"id":2} & Aprovado\\
+\bottomrule\end{tabularx}
+
+\vspace{1.5em}
+\caption{Casos de teste do servidor-ponte (código original).}\label{tab:ct_servidor}
+\begin{tabularx}{\textwidth}{@{}llYll@{}}\toprule
+\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}\\\midrule
+CT36 & RF10, RF11 & Telemetria repassada ao painel com ID & \texttt{id "2"} + dados & Aprovado\\
+CT37 & RF11 & Localização em cache enviada a novo cliente & ``Campus 2'' & Aprovado\\
+CT38 & RNF03 & Mensagem MQTT malformada não derruba o servidor & ignorada & Aprovado\\
+CT39 & RNF03 & Telemetria sem ID descartada & repassada (\texttt{id undefined}) & \textbf{Reprovado}\\
+CT40 & RF12 & Comando válido publicado com ID de destino & \texttt{id: 2} + campos & Aprovado\\
+CT41 & RNF03 & Comando com modo 7 bloqueado & publicado ao broker & \textbf{Reprovado}\\
+CT42 & RNF03 & Comando com ID inválido bloqueado & publicado com \texttt{id: null} & \textbf{Reprovado}\\
+CT43 & RNF05 & Cliente sem credencial não envia comandos & comando aceito & \textbf{Reprovado}\\
+CT44 & RNF05 & Código-fonte com credenciais não servido por HTTP & HTTP 200 nos dois & \textbf{Reprovado}\\
+CT45 & RF11 & Logotipo do painel (\texttt{angle.svg}) encontrado & HTTP 404 & \textbf{Reprovado}\\
+CT46 & RF11 & Página da frota servida & HTTP 200 & Aprovado\\
+\bottomrule\end{tabularx}
+\end{table*}
+
+\subsection{Roteiro de testes de sistema}
+Os roteiros da Tabela~\ref{tab:roteiro} complementam os testes automatizados e devem ser executados na maquete. O repositório registra apenas foto e vídeo de demonstração, sem resultados por caso; por isso esses resultados não são relatados aqui e devem ser anotados pela equipe a cada execução.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Roteiro de testes de sistema na maquete.}\label{tab:roteiro}
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}p{1.25cm}Y@{}}\toprule
+\textbf{ID} & \textbf{Req.} & \textbf{Procedimento e critério de aceitação}\\\midrule
+TS01 & RF05 & Girar a biruta $30^\circ$ à mão: a torre deve se alinhar e o painel mostrar $|\theta| < 20^\circ$ na telemetria seguinte.\\
+TS02 & RF07 & Levar o potenciômetro a $\approx$20, 50 e 90\%: a pá deve ir a $45^\circ$, $15^\circ$ e $90^\circ$ sem trancos.\\
+TS03 & RNF01 & Medir pelo painel o intervalo entre telemetrias: deve ser de pelo menos 10~s.\\
+TS04 & RNF02 & Desligar a ESP32: o card deve ficar ``Offline'' entre 15 e 20~s; ao religar, voltar a ``Operacional''.\\
+TS05 & RF04, RF12 & Duas placas com IDs distintos: comando para uma não altera a outra.\\
+TS06 & RF08, RNF04 & Publicar \texttt{climatic} com \texttt{mosquitto\_pub}; interromper por mais de 15~s e verificar a suspensão da atuação.\\
+TS07 & RF02 & Calibrar com torre e biruta alinhadas: $\theta \approx 0^\circ$ no painel.\\
+TS08 & RNF02 & Desligar o roteador por 30~s: a unidade deve reconectar e retomar a telemetria.\\
+\bottomrule\end{tabularx}\end{table}

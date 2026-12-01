@@ -1,3 +1,106 @@
-% Capítulo a ser redigido nas próximas etapas do projeto.
-% Para incluí-lo no relatório, descomente \input{Capitulos/codificacao_memorial} em Main.tex.
-% \section{Codificação e memorial de procedimentos}
+\section{Codificação e Memorial de Procedimentos}\label{sec:codificacao}
+
+\subsection{Organização do código}
+A implementação está no repositório do grupo~\cite{repositorio}, analisado no commit 74398db. O firmware é escrito em C sobre o ESP-IDF (FreeRTOS), compilado pelo PlatformIO para a placa \texttt{esp32doit-devkit-v1}; o supervisório usa Node.js com Express 5, Socket.IO 4, mqtt.js 5 e Mongoose 9, e as páginas usam HTML, CSS e JavaScript com Chart.js. A comunicação passa pelo broker MQTT do laboratório. A Tabela~\ref{tab:arquivos} relaciona cada arquivo ao processo do DFD que implementa.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Arquivos do repositório e processos do DFD.}\label{tab:arquivos}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm}Yl@{}}\toprule
+\textbf{Arquivo} & \textbf{Responsabilidade} & \textbf{DFD}\\\midrule
+\texttt{src/main.c} & Laço principal (10~ms), modos e telemetria & P3, P4\\
+\texttt{sensor\_angulo.c/.h} & I2C/MT6701, calibração, $\theta$, motor de passo & P1, P3\\
+\texttt{controle\_pa.c/.h} & ADC do vento, servo (LEDC), potência & P3, P4\\
+\texttt{rede.c/.h} & Wi-Fi, MQTT e leitura de JSON (cJSON) & P2, P4, P6\\
+\texttt{index.js} & Ponte MQTT $\leftrightarrow$ Socket.IO e servidor HTTP & P4, P5\\
+\texttt{frota.html} & Visão da frota e verificação de comunicação & P5\\
+\texttt{index.html} & Painel da unidade: valores, gráficos, comandos & P5\\
+\texttt{src/models/}\newline\texttt{aerogerador.js} & Esquema de histórico (não usado) & D2\\
+\texttt{platformio.ini}, \texttt{CMakeLists.txt} & Placa, framework e build & --\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Mapa de hardware}
+A Tabela~\ref{tab:hardware} lista os periféricos da ESP32 usados pela maquete e os pinos de cada ligação.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Ligações da maquete à ESP32.}\label{tab:hardware}
+\begin{tabularx}{\columnwidth}{@{}Yll@{}}\toprule
+\textbf{Função} & \textbf{Periférico} & \textbf{Pinos}\\\midrule
+Sensor da torre (MT6701) & I2C0, 400~kHz & SDA 21, SCL 22\\
+Sensor da biruta (MT6701) & I2C1, 400~kHz & SDA 18, SCL 19\\
+Motor de passo da torre & GPIO, 4 fases & 26, 33, 25, 32\\
+Servomotor da pá & LEDC, 50~Hz & 13\\
+Potenciômetro (vento) & ADC1 canal 6 & 34\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Ciclo de execução do firmware}
+\begin{enumerate}
+\item \textbf{Inicialização:} configura as GPIOs do motor, os dois barramentos I2C, o ADC e o PWM do servo; conecta ao Wi-Fi em modo estação, com reconexão automática, e inicia o cliente MQTT.
+\item \textbf{Laço de 10~ms:} executa a calibração pendente; calcula $\theta$; atualiza a potência; age conforme o modo (P3.0); publica a telemetria quando se passaram ao menos 10~s.
+\item \textbf{Atuação:} os movimentos são bloqueantes. O motor gira a 5~rpm, cerca de 5,86~ms por passo, de modo que um giro de $180^\circ$ ocupa cerca de 6~s; cada mudança da pá dura 1~s.
+\item \textbf{Recepção:} as mensagens MQTT são tratadas na tarefa do cliente MQTT, que altera variáveis globais lidas pelo laço principal.
+\end{enumerate}
+
+A Listagem~\ref{lst:theta} mostra o cálculo do desalinhamento, base dos RF03 e RF05.
+
+\begin{listagem}[!htbp]
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize]
+float obter_theta_relativo(void) {
+    float torre = obter_angulo_torre_atual();
+    float biruta = obter_angulo_biruta_atual();
+    if (torre < 0 || biruta < 0) return theta_relativo;
+    float diferenca = biruta - torre;
+    if (diferenca > 180.0) diferenca -= 360.0;
+    else if (diferenca < -180.0) diferenca += 360.0;
+    theta_relativo = diferenca;
+    return theta_relativo;
+}
+\end{Verbatim}
+\caption{Cálculo de $\theta$ (\texttt{sensor\_angulo.c}).}\label{lst:theta}
+\end{listagem}
+
+\subsection{Memorial de implantação}
+\begin{enumerate}
+\item Clonar o repositório e instalar as dependências do servidor com \texttt{npm install} (Node.js 18 ou superior).
+\item Configurar em \texttt{src/rede\_comunicacao/rede.c} o SSID e a senha do Wi-Fi, o endereço, usuário e senha do broker, o \texttt{ID\_AEROGERADOR} e o \texttt{LOCAL\_AEROGERADOR} (a Seção~\ref{sec:falhas} propõe retirar esses dados do código).
+\item Ajustar \texttt{upload\_port} em \texttt{platformio.ini} (COM12 no protótipo).
+\item Compilar, gravar e acompanhar: \texttt{pio run}, \texttt{pio run -{}-target upload} e \texttt{pio device monitor} (115200~baud).
+\item Iniciar o supervisório com \texttt{node index.js} e abrir \url{http://localhost:3000/frota.html}.
+\item Aceitar a implantação quando o card da unidade aparecer como ``Operacional'' em até 10~s.
+\end{enumerate}
+
+\subsection{Memorial de operação}
+\begin{itemize}
+\item \textbf{Calibração:} alinhar fisicamente torre e biruta à referência, clicar em ``Calibrar Posição Zero'' e confirmar. O monitor serial mostra ``[CALIBRACAO] Novos Zeros!''; em caso de falha de leitura, os offsets anteriores são mantidos.
+\item \textbf{Troca de modo:} usar o seletor do painel; o comando enviado contém apenas \texttt{modo\_operacao}.
+\item \textbf{Operação manual:} selecionar o modo 1, informar $\alpha$ (torre) e $\gamma$ (pá) e enviar. O painel bloqueia o envio fora do modo manual.
+\item \textbf{Operação externa:} selecionar o modo 2. A unidade passa a usar \texttt{vel} e \texttt{ang} do tópico \texttt{climatic} no lugar do potenciômetro e da biruta.
+\item \textbf{Nova unidade:} gravar o firmware com \texttt{ID\_AEROGERADOR} e \texttt{LOCAL\_AEROGERADOR} exclusivos; o card surge sozinho na frota.
+\end{itemize}
+
+\subsection{Memorial de manutenção}
+\begin{itemize}
+\item \textbf{Tópico climático:} alterar os dois literais \texttt{"climatic"} em \texttt{rede.c}.
+\item \textbf{Faixa de vento externo:} limites em \texttt{converter\_vento\_climatico}.
+\item \textbf{Limiares da pá:} \texttt{processar\_controle\_pa} (Tabela~\ref{tab:inclinacao_pa}).
+\item \textbf{Período de telemetria:} \texttt{intervalo\_mqtt} em \texttt{main.c}; manter o limite de 15~s de \texttt{frota.html} acima de 1,5 vez esse período.
+\end{itemize}
+
+\subsection{Rastreabilidade dos requisitos}
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Requisitos funcionais e código.}\label{tab:rastreabilidade}
+\begin{tabularx}{\columnwidth}{@{}lY@{}}\toprule
+\textbf{RF} & \textbf{Implementação}\\\midrule
+RF01 & \texttt{leitura\_raw\_i2c}, \texttt{obter\_angulo\_torre\_atual}, \texttt{obter\_angulo\_biruta\_atual}\\
+RF02 & \texttt{calibrar\_sensores}; botão de calibração em \texttt{index.html}\\
+RF03 & \texttt{obter\_theta\_relativo}\\
+RF04 & Filtro de \texttt{id} em \texttt{mqtt\_event\_handler}; seletor de modo\\
+RF05 & \texttt{controle\_alinhamento}\\
+RF06 & \texttt{mover\_torre\_manual}, \texttt{mover\_pa\_manual}\\
+RF07 & \texttt{processar\_controle\_pa}\\
+RF08 & Tópico \texttt{climatic}, \texttt{converter\_vento\_climatico}\\
+RF09 & \texttt{calcular\_potencia}\\
+RF10 & \texttt{enviar\_dados\_mqtt}; tópico \texttt{aerogerador/local}\\
+RF11 & \texttt{frota.html}, \texttt{index.html}\\
+RF12 & \texttt{enviar\_comando} $\to$ \texttt{aerogerador/comandos}\\
+\bottomrule\end{tabularx}\end{table}

@@ -1,3 +1,82 @@
-% Capítulo a ser redigido nas próximas etapas do projeto.
-% Para incluí-lo no relatório, descomente \input{Capitulos/documentacao_falhas} em Main.tex.
-% \section{Documentação de falhas}
+\section{Documentação das Falhas Observadas nos Testes}\label{sec:falhas}
+
+As falhas foram classificadas em três níveis de severidade: \textbf{alta}, quando compromete a segurança ou permite atuação indevida; \textbf{média}, quando viola um requisito sem risco imediato; e \textbf{baixa}, quando afeta precisão, usabilidade ou manutenção. A Tabela~\ref{tab:falhas} resume as falhas e os casos que as revelaram.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Resumo das falhas observadas.}\label{tab:falhas}
+\begin{tabularx}{\columnwidth}{@{}lYll@{}}\toprule
+\textbf{ID} & \textbf{Falha} & \textbf{Sev.} & \textbf{Evidência}\\\midrule
+F01 & Credenciais expostas & Alta & CT44, inspeção\\
+F02 & Comandos sem autenticação & Alta & CT43\\
+F03 & Injeção de HTML na frota & Alta & Inspeção\\
+F04 & Comandos não validados & Média & CT28--30, CT41--42\\
+F05 & Clima sem validação/validade & Média & CT33, inspeção\\
+F06 & Normalização angular incompleta & Média & CT20--22\\
+F07 & Valor $-1$ na telemetria & Média & CT23\\
+F08 & Espera ativa de 6~s & Média & CT24\\
+F09 & Alvo manual pendente & Média & CT34\\
+F10 & Condição de corrida & Média & Inspeção\\
+F11 & Truncamento de passos & Baixa & CT10\\
+F12 & Telemetria sem ID aceita & Baixa & CT39\\
+F13 & Logotipo não encontrado & Baixa & CT45\\
+F14 & Modo do painel dessincronizado & Baixa & Inspeção\\
+F15 & Persistência e organização & Baixa & Inspeção\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Descrição das falhas}
+
+\paragraph{F01 -- Credenciais expostas (RNF05).} As senhas do Wi-Fi e do broker estão escritas em \texttt{rede.c} e \texttt{index.js}, versionadas em repositório público. Além disso, \texttt{express.static(\_\_dirname)} publica toda a pasta do projeto: \texttt{/index.js} e \texttt{/src/rede\_comunicacao/rede.c} são baixados pelo navegador com HTTP 200.
+
+\paragraph{F02 -- Comandos sem autenticação (RNF05).} Qualquer cliente que abra o painel ou se conecte ao Socket.IO pode trocar o modo, calibrar e mover os atuadores de qualquer unidade.
+
+\paragraph{F03 -- Injeção de HTML (RNF05).} \texttt{frota.html} monta o card com \texttt{innerHTML} usando \texttt{id} e \texttt{local} recebidos pela rede. Quem publicar no broker pode inserir \textit{scripts} no painel de supervisão.
+
+\paragraph{F04 -- Comandos não validados (RNF03).} O firmware aceita modo 7 (tratado como automático), converte o texto \texttt{"abc"} em modo 0 (via \texttt{valueint}) e aceita alvo de $10^9$ graus. O servidor repassa modo 7 e \texttt{id} nulo ao broker.
+
+\paragraph{F05 -- Dados climáticos (RNF03, RNF04).} Texto em \texttt{vel} vira 0~m/s. Não há registro do instante do último dado: se a fonte parar, o último valor é usado indefinidamente no modo 2.
+
+\paragraph{F06 -- Normalização angular incompleta (RNF03).} Só é aplicada uma correção de $\pm360^\circ$: \texttt{ang} $= 800$ produz biruta $-80^\circ$, confundida com falha de sensor, o que trava o alinhamento; \texttt{ang} $= -400$ produz $400^\circ$; e o alvo manual $720^\circ$, equivalente a $0^\circ$, provoca uma volta completa (2048 passos).
+
+\paragraph{F07 -- Valor inválido na telemetria (RNF03).} Em falha de I2C, \texttt{controle\_alinhamento} escreve $-1$ nas saídas, e esse valor é publicado e plotado como ângulo da torre.
+
+\paragraph{F08 -- Espera ativa longa (RNF01).} Um giro de $180^\circ$ executa 1024 passos com \texttt{esp\_rom\_delay\_us}, ou seja, 6,0~s sem ceder a CPU. Isso supera o tempo do Task Watchdog do ESP-IDF, configurado em \texttt{CONFIG\_ESP\_TASK\_WDT\_TIMEOUT\_S} (5~s por padrão)~\cite{espressif_wdt}, e atrasa calibração e telemetria. Deve ser confirmado na placa pelo aviso do watchdog no monitor serial.
+
+\paragraph{F09 -- Alvo manual pendente (RF06).} Alvos recebidos fora do modo manual ficam guardados e são executados quando o operador muda para o modo 1, movendo a torre sem um novo comando.
+
+\paragraph{F10 -- Condição de corrida (RNF03).} As variáveis compartilhadas entre a tarefa MQTT e o laço principal não têm proteção: o laço pode ler o novo alvo da torre junto com o alvo antigo da pá.
+
+\paragraph{F11 -- Truncamento (RF06).} A conversão \texttt{(int)diferenca} descarta a fração do grau antes do cálculo dos passos: $19{,}998^\circ$ vira $19^\circ$, ou 108 passos em vez de 114 (erro de $\approx1^\circ$).
+
+\paragraph{F12 -- Telemetria sem ID (RNF03).} Mensagens sem \texttt{id} são repassadas e criam o card ``Aerogerador undefined''.
+
+\paragraph{F13 -- Logotipo ausente (RF11).} \texttt{index.html} referencia \texttt{angle.svg}, mas o arquivo se chama \texttt{ANGLE.svg}. Funciona no Windows, mas falha (HTTP 404) em servidores Linux.
+
+\paragraph{F14 -- Modo dessincronizado (RF11).} O seletor do painel sempre inicia em 0 e a telemetria não informa o modo. Ao recarregar a página, o operador vê um modo que pode não ser o real.
+
+\paragraph{F15 -- Persistência e organização (RNF06).} O esquema Mongoose não é usado e aponta para \texttt{"NOME\_DA\_TABELA\_EXISTENTE"}; a pasta \texttt{node\_modules} (26~MB) está versionada; o CMake compila todos os arquivos de \texttt{src/}, inclusive \texttt{.js}; e a pasta \texttt{test/} está vazia (\texttt{npm test} falha).
+
+\subsection{Correções propostas e verificação}\label{sec:correcoes}
+As correções foram implementadas em um \textit{patch} sobre o commit 74398db (Tabela~\ref{tab:correcoes}), que também adiciona ao repositório a suíte de testes deste relatório (pasta \texttt{test/}).
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Correções propostas para o repositório.}\label{tab:correcoes}
+\begin{tabularx}{\columnwidth}{@{}lY@{}}\toprule
+\textbf{Falha} & \textbf{Correção}\\\midrule
+F01 & Credenciais em \texttt{src/config/credenciais.h} e \texttt{.env}, fora do Git, com modelos \texttt{.exemplo}; servidor publica apenas \texttt{public/}. Trocar as senhas já expostas, que continuam no histórico do Git.\\
+F02 & Autenticação HTTP Basic no servidor, aplicada também ao \textit{handshake} do Socket.IO. Recomenda-se ainda ACL e TLS no broker.\\
+F03 & Cards montados com \texttt{createElement}/\texttt{textContent}; somente IDs numéricos.\\
+F04 & \texttt{lib/validacao.js} (campos, tipos e faixas) no servidor e \texttt{cJSON\_IsNumber}/\texttt{isfinite} no firmware.\\
+F05 & Descarta mensagem sem dois números finitos; registra o instante do dado e suspende o modo 2 após 15~s.\\
+F06 & \texttt{normalizar\_0\_360}/\texttt{normalizar\_180} com \texttt{fmodf} (\texttt{src/util/angulos.h}).\\
+F07 & Mantém o último valor válido e publica \texttt{falha\_sensor}.\\
+F08 & Cede 1 \textit{tick} a cada 64 passos (0,37~s). Recomenda-se tarefa FreeRTOS própria para o motor.\\
+F09 & Alvos aceitos só no modo 1; pendências descartadas ao sair dele.\\
+F10 & Seção crítica (\texttt{portMUX}) e cópia atômica dos alvos.\\
+F11 & Arredondamento com \texttt{lroundf}.\\
+F12 & \texttt{validarTelemetria} no servidor.\\
+F13 & Arquivo renomeado para \texttt{public/angle.svg}.\\
+F14 & Campo \texttt{modo} na telemetria sincroniza o seletor.\\
+F15 & Histórico opcional via \texttt{MONGO\_URI}; \texttt{node\_modules} no \texttt{.gitignore}; CMake só com \texttt{*.c}; suíte de testes e \texttt{npm test}.\\
+\bottomrule\end{tabularx}\end{table}
+
+Com o \textit{patch} aplicado, os 46 casos foram executados novamente e todos foram aprovados, além de 7 testes unitários da validação de comandos. Duas ressalvas: a verificação foi feita no computador, com \textit{stubs}, e o firmware corrigido ainda precisa ser compilado com o ESP-IDF e submetido aos testes de sistema da Tabela~\ref{tab:roteiro}; e a correção de F08 elimina a espera ativa contínua, mas o laço principal continua ocupado durante todo o giro (6~s), o que só será resolvido com a tarefa dedicada ao motor.
