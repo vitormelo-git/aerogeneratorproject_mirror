@@ -1,3 +1,115 @@
-% Capítulo a ser redigido nas próximas etapas do projeto.
-% Para incluí-lo no relatório, descomente \input{Capitulos/dicionario_dados} em Main.tex.
-% \section{Dicionário de dados}
+\section{Dicionário de dados}
+
+% Tabela de largura total (ocupa as duas colunas). Fica no início do capítulo
+% para ir ao topo da página seguinte sem atrasar as Tabelas 8 e 9.
+\begin{table*}[!t]\centering\footnotesize
+\caption{Elementos de dados.}\label{tab:elementos}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}lll>{\raggedright\arraybackslash}p{2.6cm}Y}\toprule
+\textbf{Elemento} & \textbf{Tipo} & \textbf{Unid.} & \textbf{Faixa / valores} & \textbf{Origem} & \textbf{Descrição}\\\midrule
+\texttt{id} & inteiro & -- & $\geq 1$ (protótipo: 2) & firmware / painel & Identificador único da unidade (\texttt{ID\_AEROGERADOR}).\\
+\texttt{local} & texto & -- & até $\approx$120 caracteres & firmware & Localização estática da unidade (\texttt{LOCAL\_AEROGERADOR}).\\
+\texttt{torre} ($\alpha$) & real & $^\circ$ & $[0, 360)$; $-1$ em falha & MT6701 (I2C0) & Ângulo da torre/nacela descontado o offset de calibração.\\
+\texttt{biruta} ($\beta$) & real & $^\circ$ & $[0, 360)$; $-1$ em falha & MT6701 (I2C1) ou $360 - \texttt{ang}$ & Direção do vento (sensor local ou fonte externa no modo 2).\\
+\texttt{relativo} ($\theta$) & real & $^\circ$ & $(-180, 180]$ & P1.0 & Desalinhamento $\beta - \alpha$ normalizado.\\
+\texttt{pa} ($\gamma$) & inteiro & $^\circ$ & 0 a 180 & P3.0 & Posição comandada do servomotor da pá.\\
+\texttt{potencia} & real & W & 0 a 15,5 & P4.0 & Potência estimada (não medida), Eq.~(4).\\
+\texttt{vento\_pct} & inteiro & \% & 0 a 100 & ADC ou \texttt{vel} & Intensidade normalizada do vento.\\
+\texttt{vel} & real & m/s & saturada em 0 a 4 & fonte climática & Velocidade do vento externa.\\
+\texttt{ang} & real & $^\circ$ & qualquer real & fonte climática & Direção do vento externa.\\
+\texttt{modo\_operacao} & inteiro & -- & 0, 1 ou 2 & painel & Modo de operação.\\
+\texttt{calibrar} & inteiro & -- & 1 & painel & Pedido de zeragem dos sensores.\\
+\texttt{gerador} & real & $^\circ$ & 0 a 360 & painel & Alvo manual da torre.\\
+\texttt{helice} & real & $^\circ$ & 0 a 180 & painel & Alvo manual da pá.\\
+\texttt{offset\_torre}, \texttt{offset\_biruta} & real & $^\circ$ & $[0, 360)$ & P1.0 & Zeros de calibração (leituras brutas no instante da calibração).\\
+\texttt{raw\_angle} & inteiro & contagens & 0 a 16383 (14 bits) & MT6701 & Leitura bruta; ângulo $= \texttt{raw\_angle} \cdot 360/16384$.\\
+\texttt{vento\_raw} & inteiro & contagens & 0 a 4095 (12 bits) & ADC1 canal 6 & Potenciômetro que simula o vento nos modos 0 e 1.\\
+\texttt{duty} & inteiro & contagens & 200 a 1024 ($\approx$0,5 a 2,5~ms) & P3.0 & Ciclo de trabalho do PWM do servo (período de 8192 contagens).\\
+\texttt{status} & texto & -- & Operacional / Offline & painel da frota & Offline quando a última telemetria tem mais de 15~s.\\
+\bottomrule\end{tabularx}\end{table*}
+
+\subsection{Fluxos de dados compostos}
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+Telemetria        = id + torre + biruta + relativo + pa
+                    + potencia
+                    * tópico aerogerador, a cada \ensuremath{\geq} 10 s *
+Localizacao       = id + local
+                    * tópico aerogerador/local, retida,
+                      ao conectar *
+Comando           = id + (modo_operacao) + (calibrar)
+                    + (gerador + helice)
+                    * tópicos aerogerador/comandos
+                      e /controle *
+DadosClimaticos   = vel + ang
+                    * tópico climatic; usados apenas
+                      no modo 2 *
+PedidoPainel      = id + payload
+                    * evento Socket.IO enviar_comando;
+                      payload = Comando sem id,
+                      em texto JSON *
+EventoTelemetria  = id + dados   * dados = Telemetria *
+EventoLocalizacao = id + local
+LeituraSensor     = raw_angle  * 2 bytes do registrador 0x03 *
+ComandoMotor      = \{passo\}    * passo = 4 níveis lógicos *
+SinalPWM          = duty       * 50 Hz, resolução de 13 bits *
+modo_operacao     = [0 | 1 | 2]
+                    * 0 automático, 1 manual, 2 externo *
+status            = ["Operacional" | "Offline"]
+\end{Verbatim}
+
+\subsection{Depósitos de dados}
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+D1 EstadoOperacional = offset_torre + offset_biruta
+     + modo_operacao + comando_angulo_gerador
+     + comando_angulo_helice + novo_comando_recebido
+     + flag_calibrar + velocidade_externa + angulo_externo
+     + theta_relativo + angulo_atual_pa + alvo_base_memoria
+     + potencia_atual
+     * variáveis em RAM da ESP32;*
+D2 EstadoSupervisao = \{id + local\}
+     + \{id + ultimo_recebimento + status\}
+     + \{RegistroGrafico\}
+     * memória do servidor (estoqueLocaisServidor)
+       e de cada navegador *
+RegistroGrafico    = horario + torre + biruta + relativo
+                     + pa + potencia   * até 30 pontos *
+RegistroHistorico  = id_placa + torre + biruta + relativo
+                     + pa + potencia + timestamp
+\end{Verbatim}
+
+\subsection{Elementos de dados}
+A Tabela~\ref{tab:elementos} descreve os elementos de dados primitivos, com tipo, unidade, faixa e origem. Os canais de comunicação estão na Tabela~\ref{tab:canais} e os parâmetros fixos do sistema na Tabela~\ref{tab:parametros}, o que também atende à documentação de parâmetros exigida pelo RNF06.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Canais de comunicação.}\label{tab:canais}
+\setlength{\tabcolsep}{1pt}
+\begin{tabular}{@{}llcl@{}}\toprule
+\textbf{Canal} & \textbf{Sentido} & \textbf{QoS/ret.} & \textbf{Conteúdo}\\\midrule
+\multicolumn{4}{@{}l}{\textit{Tópicos MQTT}}\\
+\texttt{aerogerador} & ESP32$\to$serv. & 1/não & Telemetria\\
+\texttt{aerogerador/local} & ESP32$\to$serv. & 1/sim & Localizacao\\
+\texttt{aerogerador/comandos} & serv.$\to$ESP32 & 0/não & Comando\\
+\texttt{aerogerador/controle} & ext.$\to$ESP32 & 0/não & Comando\\
+\texttt{climatic} & fonte$\to$ESP32 & 0/não & DadosClimat.\\\midrule
+\multicolumn{4}{@{}l}{\textit{Eventos Socket.IO}}\\
+\texttt{telemetria} & serv.$\to$naveg. & -- & EventoTelem.\\
+\texttt{localizacao} & serv.$\to$naveg. & -- & EventoLocaliz.\\
+\texttt{enviar\_comando} & naveg.$\to$serv. & -- & PedidoPainel\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Parâmetros fixos do sistema.}\label{tab:parametros}
+\begin{tabularx}{\columnwidth}{Y>{\raggedright\arraybackslash}p{3.2cm}}\toprule
+\textbf{Parâmetro} & \textbf{Valor}\\\midrule
+Passos por volta do motor da torre & 2048 ($\approx$5,69 passos/grau)\\
+Velocidade do motor & 5 rpm (5859 $\mu$s/passo)\\
+Tolerância do alinhamento automático & $\pm 20^\circ$\\
+Tolerância do comando manual da torre & $2^\circ$\\
+Barramentos I2C & 400 kHz; end. 0x06; reg. 0x03\\
+PWM do servo & 50 Hz, 13 bits\\
+Transição do servo & 50 passos $\times$ 20 ms\\
+Período do laço principal & 10 ms\\
+Intervalo de telemetria & 10 s\\
+Verificação de comunicação (frota) & 5 s; offline após 15 s\\
+Potência máxima estimada & 15,5 W\\
+Velocidade externa máxima & 4 m/s\\
+\bottomrule\end{tabularx}\end{table}
