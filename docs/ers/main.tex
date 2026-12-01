@@ -5,253 +5,54 @@
 \usepackage[a4paper,total={170mm,257mm},left=20mm,top=20mm]{geometry}
 \usepackage{graphicx,lmodern,microtype,indentfirst}
 \usepackage{array,booktabs,tabularx}
-\usepackage[font=small,labelfont=bf]{caption}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage[font=small]{caption}
 \usepackage{amsmath}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \pagestyle{plain}
 \setlength{\tabcolsep}{3pt}
 \setlength{\emergencystretch}{3em}
-\newcommand{\arquivo}[1]{\nolinkurl{#1}}
-\newcommand{\req}[8]{\subsubsection{#1 -- #2}\textbf{Introdução:} #3\par\textbf{Entradas:} #4\par\textbf{Processamento:} #5\par\textbf{Saídas:} #6\par\textbf{Aceitação:} #7\par\textbf{Situação:} #8\par}
-\tikzset{ent/.style={draw,rectangle,align=center,text width=3cm,minimum height=1cm},proc/.style={draw,rounded corners=8pt,align=center,text width=3.1cm,minimum height=1.1cm},dep/.style={draw,rectangle,double,align=center,text width=3cm,minimum height=.8cm},flow/.style={-{Latex},thick},lab/.style={font=\scriptsize,align=center,fill=white,inner sep=2pt}}
+\graphicspath{{images/}}
+
 \begin{document}
+
 \title{\vspace{-2cm}
 \begin{minipage}{0.2\textwidth}\raggedright
-\includegraphics[width=1.5cm]{images/SEL.png}
+\includegraphics[width=1.5cm]{SEL.png}
 \end{minipage}%
 \begin{minipage}{0.6\textwidth}\centering\normalsize
-Engenharia de Software -- SEL0375\\Prof. Ivan Nunes da Silva
+Engenharia de Software - SEL0375\\Prof. Ivan Nunes da Silva
 \end{minipage}%
 \begin{minipage}{0.2\textwidth}\raggedleft
-\includegraphics[width=3.2cm]{images/Logo EESC-USP_top.png}
+\includegraphics[width=3.2cm]{Logo EESC-USP_top.png}
 \end{minipage}\\[0.8cm]
-\textbf{\Large Projeto Parcial: Sistema de controle de inclinação da pá e de rotação de aerogeradores}}
+\textbf{\Large Projeto Parcial: Software para Sistema de Controle de Pás e Nacela de um Aerogerador}}
 \author{\normalsize\begin{tabular}{c}
-Vitor Gabriel Saturnino de Melo -- Nº USP: 14611599\\
-João Pedro Muto Cisotto -- Nº USP: 14761684\\
-Brunno Santos Orquisa de Carvalho -- Nº USP: 14562188\\
-João Augusto Marcon de Castro -- Nº USP: 14747152
+Vitor Gabriel Saturnino de Melo - Nº USP: 14611599\\
+João Pedro Muto Cisotto - Nº USP: 14761684\\
+Brunno Santos Orquisa de Carvalho - Nº USP: 14562188\\
+João Augusto Marcon de Castro - Nº USP: 14747152
 \end{tabular}}
 \date{}
 \maketitle
-\section{Introdução}
-\subsection{Propósito}
-Esta Especificação de Requisitos de Software (ERS) estabelece as funções, interfaces, restrições e critérios de verificação do sistema de controle e supervisão de aerogeradores. Destina-se à equipe de desenvolvimento, aos operadores da bancada e à avaliação técnica do produto. A estrutura documental segue a organização de ERS associada à IEEE 830: introdução, descrição geral, requisitos específicos e apêndices.
 
-A especificação resulta da análise estática da implementação. A classificação \textit{implementado} indica comportamento identificado no software, sem representar aprovação experimental. Requisitos \textit{propostos} descrevem evoluções necessárias e dependem de revisão pela equipe. A prioridade essencial corresponde às funções do protótipo; a prioridade alta corresponde às melhorias de confiabilidade e segurança.
-\subsection{Escopo do produto}
-O produto integra aquisição angular, controle da orientação da torre, ajuste do passo da pá e supervisão remota. Deve operar em três modos: automático, manual e externo. A interface web permite selecionar uma unidade, acompanhar variáveis e emitir comandos.
+% Seções 1 a 3: análise de necessidades, estudo da viabilidade e análise econômica
+\input{Capitulos/analise_necessidades}
+% Seção 4: análise de requisitos (ERS)
+\input{Capitulos/analise_requisitos}
+% Seção 5: diagramas de fluxo de dados
+\input{Capitulos/diagrama_fluxo_dados}
 
-O escopo contempla um protótipo de laboratório. A intensidade local de referência é obtida de um potenciômetro; a alternativa externa recebe velocidade e direção climáticas. A potência é calculada por um modelo simplificado. Não estão incluídos medição elétrica da geração, sincronização com a rede elétrica ou histórico persistente operacional.
-\subsection{Definições, siglas e abreviações}
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Termos utilizados.}\label{tab:termos}
-\begin{tabularx}{\columnwidth}{lY}\toprule
-Termo & Definição\\\midrule
-ERS & Especificação de Requisitos de Software.\\
-DFD & Diagrama de Fluxo de Dados.\\
-ESP32 & Microcontrolador da unidade embarcada.\\
-I2C & Barramento de comunicação dos sensores.\\
-ADC & Conversor analógico-digital da entrada local.\\
-PWM & Modulação por largura de pulso para o servo.\\
-MQTT & Protocolo de publicação e assinatura de mensagens.\\
-JSON & Formato estruturado dos dados transmitidos.\\
-QoS & Nível de entrega de uma mensagem MQTT.\\
-Yaw / pitch & Orientação da torre / passo da pá.\\
-Offset & Referência subtraída da leitura angular.\\
-\bottomrule\end{tabularx}\end{table}
-Os ângulos $\alpha$, $\beta$, $\theta$ e $\gamma$ representam, respectivamente, torre, biruta, relativo e pá, em graus. O ângulo da pá corresponde ao valor comandado, sem sensor independente de posição.
-\subsection{Referências}
-IEEE Std 830-1998. \textit{IEEE Recommended Practice for Software Requirements Specifications}. Referência de organização da ERS; não se declara certificação de conformidade integral.
-\subsection{Visão geral da ERS}
-A Seção 2 caracteriza o produto e seu ambiente. A Seção 3 descreve requisitos verificáveis, interfaces e atributos de qualidade. Os apêndices apresentam análise de necessidades, DFDs, dicionário de dados e rastreabilidade.
+% Etapas seguintes do projeto (ainda sem conteúdo no relatório parcial).
+% Descomente cada linha quando o capítulo correspondente for redigido.
+% \input{Capitulos/dicionario_dados}
+% \input{Capitulos/especificacao_processos}
+% \input{Capitulos/diagrama_entidade_relacionamento}
+% \input{Capitulos/codificacao_memorial}
+% \input{Capitulos/estrategias_testes}
+% \input{Capitulos/documentacao_falhas}
 
-\section{Descrição geral}
-\subsection{Perspectiva do produto}
-O sistema distribui responsabilidades entre unidade embarcada, servidor de comunicação e navegador. O firmware executa aquisição e atuação. Um broker MQTT encaminha mensagens entre equipamento e servidor. A interface web apresenta telemetria e envia solicitações pelo canal Socket.IO.
-
-O controle automático local é realizado no ESP32; a supervisão remota depende da infraestrutura de rede. As referências de calibração, os dados climáticos e os estados de controle ficam em memória. A localização é publicada como informação estática, e o servidor mantém um cache volátil para novos clientes.
-\subsection{Funções do produto}
-As funções principais compreendem leitura e calibração angular; cálculo do desalinhamento; seleção de modo; acionamento do motor de passo e servomotor; processamento de dados climáticos; estimativa de potência; transmissão de telemetria; e controle remoto direcionado por identificador.
-\subsection{Características dos usuários}
-O operador deve conhecer a interface web, os modos de operação e o procedimento de calibração. A equipe técnica deve possuir conhecimentos de sistemas embarcados, montagem eletromecânica e comunicação de rede. A equipe responsável pela fonte climática deve respeitar os contratos de dados e unidades. Esses perfis não correspondem a permissões de acesso já implementadas.
-\subsection{Restrições gerais}
-A unidade utiliza ESP32, ESP-IDF e tarefas FreeRTOS. A montagem exige dois sensores MT6701, motor de passo com driver, servo, potenciômetro e alimentação adequada. A supervisão exige Wi-Fi, broker MQTT, servidor Node.js e navegador com JavaScript. Limites de curso, torque, precisão física e disponibilidade não foram comprovados por ensaio.
-\subsection{Suposições e dependências}
-Cada unidade deve possuir identificador único. A calibração pressupõe referências mecânicas conhecidas. A fonte externa deve fornecer velocidade em m/s e direção em graus. A interpretação da potência depende do modelo adotado; seu valor não comprova desempenho energético real. Após reinício, referências voláteis devem ser verificadas antes de novos ensaios.
-
-\section{Requisitos específicos}
-\subsection{Requisitos funcionais}
-Os RF são essenciais ao escopo atual. Cada requisito especifica entradas, processamento, saídas e aceitação. Os ensaios descritos são critérios de verificação, não resultados já obtidos.
-\req{RF01}{Aquisição angular}{Fornecer a orientação da torre e da biruta.}{Leituras de dois sensores MT6701 e offsets de calibração.}{Decodificar valores de 14 bits, converter por $360/16384$ e subtrair os offsets. Corrigir resultado negativo adicionando $360^\circ$.}{Ângulos em graus; retorno de erro para leitura inválida.}{Com offset zero e valor digital 8192, obter $180^\circ$; simular falha de comunicação e confirmar indicação de erro.}{Implementado. A resolução digital não determina a precisão mecânica.}
-\req{RF02}{Calibração}{Definir a posição corrente como zero lógico.}{Comando de calibração destinado à unidade.}{Ler ambos os sensores e atualizar os offsets somente quando as duas leituras forem válidas.}{Novas referências e registro do resultado.}{Na mesma posição após calibração, obter leitura próxima de zero; falha de um sensor deve preservar ambos os offsets anteriores.}{Implementado; offsets mantidos apenas em memória.}
-\req{RF03}{Ângulo relativo}{Representar o erro de orientação.}{Ângulos válidos da torre e biruta.}{Calcular $\theta=\beta-\alpha$ e ajustar a diferença ao intervalo $[-180^\circ,180^\circ]$. Na falha de leitura, preservar o último relativo válido.}{Erro angular assinado.}{Para torre em $350^\circ$ e biruta em $10^\circ$, obter $20^\circ$; na situação inversa, obter $-20^\circ$.}{Implementado; o último valor não informa sua idade.}
-\req{RF04}{Seleção do modo}{Selecionar automático (0), manual (1) ou externo (2).}{Identificador e código de modo recebidos remotamente.}{Aplicar modo na unidade correspondente. Inicializar no modo automático; utilizar alvos no manual e referências climáticas no externo.}{Estado de operação atualizado.}{Alternar entre os três modos e verificar a fonte de referência e a rotina executada; comando para outro ID não deve alterar o estado.}{Implementado; validação de códigos fora de 0--2 é proposta em RNF03.}
-\req{RF05}{Alinhamento da torre}{Reduzir o desalinhamento nos modos automático e externo.}{Ângulos válidos e erro relativo.}{Manter a torre imóvel quando $-20<\theta<20$. Nos demais casos, converter a parte inteira do erro em passos, usando 2048 passos por volta, e liberar as saídas ao término.}{Sequência elétrica de acionamento do motor.}{Confirmar ausência de movimento em $19^\circ$ e atuação em $20^\circ$ e $-20^\circ$; leitura inválida deve impedir o alinhamento automático.}{Implementado; não há realimentação durante cada sequência de passos.}
-\req{RF06}{Posicionamento manual}{Permitir alvos definidos pelo operador.}{Modo manual, ID correspondente e alvos de torre e pá presentes no comando.}{Usar a menor diferença angular para a torre, sem atuação quando seu módulo for inferior a $2^\circ$. Limitar alvo da pá a 0--180 graus e interpolar sua transição em 50 incrementos.}{Acionamento dos dois atuadores.}{Com torre em $350^\circ$ e alvo $10^\circ$, calcular movimento positivo de $20^\circ$; alvo de pá de $200^\circ$ deve ser limitado a $180^\circ$.}{Implementado; comandos pendentes não possuem fila.}
-\req{RF07}{Controle automático da pá}{Selecionar pitch conforme intensidade de referência.}{ADC local ou velocidade externa convertidos para porcentagem.}{Selecionar $45^\circ$ abaixo de 28\%, $15^\circ$ para $35<w<75$\% e $90^\circ$ acima de 82\%. Nos demais valores, manter o alvo anterior. Executar transição gradual.}{PWM do servo e atualização do ângulo comandado.}{Testar 27\%, 36\% e 83\%, obtendo alvos 45, 15 e 90 graus. Nos limites 28, 35, 75 e 82\%, manter o alvo anterior.}{Implementado; o alvo depende do vento, enquanto o relativo influencia a estimativa de potência.}
-\req{RF08}{Dados climáticos}{Fornecer referências externas no modo 2.}{Velocidade e direção recebidas por MQTT.}{Saturar velocidade entre 0 e 4 m/s e convertê-la para 0--100\%. Transformar direção por $360-ang$, com correção de uma volta. Preservar leitura física da torre.}{Referências para alinhamento e pitch.}{Com velocidade 2 m/s e direção $30^\circ$, obter 50\% e $330^\circ$; velocidades inferiores a zero ou superiores a 4 devem ser saturadas.}{Implementado; não há prazo de validade dos dados nem exigência de atualização conjunta dos campos.}
-\req{RF09}{Potência estimada}{Produzir indicador de acompanhamento.}{Vento normalizado $v$, ângulo comandado $\gamma$ e relativo $\theta$.}{Aplicar o modelo de potência e eficiência apresentados abaixo.}{Valor numérico de potência estimada.}{Para $v=1$, $\gamma=15^\circ$ e $\theta=0^\circ$, obter 15,5; para $v=0$, obter zero.}{Implementado; a interface indica W, sem medição elétrica ou calibração física comprovada.}
-\[
-P=15{,}5\,v^3\eta(\gamma)\cos^2(\theta\pi/180).
-\]
-\[
-\eta(\gamma)=\begin{cases}
-\gamma/15,&0\leq\gamma\leq15,\\
-1-((\gamma-15)/75)^2,&15<\gamma\leq90,\\
-0,&90<\gamma\leq180.
-\end{cases}
-\]
-\req{RF10}{Telemetria e localização}{Disponibilizar estado e identificação ao supervisório.}{ID, ângulos, potência estimada e descrição de local.}{Publicar telemetria conforme temporização nominal e localização na conexão MQTT. Encaminhar dados ao navegador e reenviar localizações do cache para novos clientes.}{Mensagens e eventos de supervisão.}{Capturar os campos publicados e verificar associação ao ID; novo cliente deve receber a localização disponível.}{Implementado; valores do pacote não constituem amostragem simultânea.}
-\req{RF11}{Supervisão da frota}{Apresentar equipamentos e variáveis por unidade.}{Eventos de telemetria e localização.}{Criar cartão por ID, filtrar o painel selecionado e atualizar indicadores e gráficos. Inferir comunicação pela idade da última mensagem.}{Frota, painel individual e indicação de comunicação.}{Transmitir dados de duas unidades e verificar isolamento dos painéis; interromper uma fonte e verificar indicação de ausência de comunicação.}{Implementado; recepção recente não equivale a diagnóstico mecânico.}
-\req{RF12}{Encaminhamento de comandos}{Transportar solicitações do navegador ao equipamento.}{ID, modo, calibração e alvos em JSON.}{Servidor incorpora o ID e publica o comando; o firmware processa apenas solicitações correspondentes à unidade.}{Comando remoto e atualização do estado interno.}{Capturar publicação com o ID selecionado e comprovar que outra unidade não executa a solicitação.}{Implementado; o envio não confirma a execução física.}
-
-\subsection{Requisitos das interfaces externas}
-\subsubsection{Interface com usuário}
-O painel deve oferecer seletor de modos, calibração, campos de alvos e indicadores de torre, biruta, relativo, pá e potência. A visão de frota deve permitir navegação por identificador. A indicação de modo escolhida no navegador não é confirmação do modo efetivo do equipamento.
-\subsubsection{Interface de hardware}
-Os sensores utilizam dois barramentos I2C a 400 kHz, com endereço 0x06. A entrada local utiliza ADC de 12 bits, na faixa digital 0--4095. O motor adota referência de 2048 passos por volta e 5 RPM. O servo utiliza PWM de 50 Hz e resolução de 13 bits. A compatibilidade dos sinais e os limites físicos devem ser verificados em bancada.
-\subsubsection{Interface de software}
-O firmware utiliza ESP-IDF, FreeRTOS, drivers de periféricos, cliente MQTT e interpretação JSON. O servidor utiliza Node.js, Express, MQTT e Socket.IO. Os eventos de supervisão são telemetria, localização e envio de comando. Não há integração operacional de persistência de histórico.
-\subsubsection{Interface de comunicação}
-As mensagens são transmitidas em JSON. A telemetria contém ID, torre, biruta, relativo, pá e potência; localização contém ID e descrição; comandos contêm ID e campos opcionais de modo, calibração e alvos; clima contém velocidade e direção.
-
-A telemetria utiliza MQTT QoS 1 sem retenção, e a localização utiliza QoS 1 com retenção da última mensagem. As subscrições de comandos e clima utilizam QoS 0. A identificação de destino não substitui autenticação. Ângulos são expressos em graus e velocidade climática em m/s; a telemetria não contém timestamp de aquisição nem confirmação de comando.
-\subsection{Requisitos de desempenho}
-\textbf{RNF01 -- Temporização nominal (implementado):} verificar a condição de envio após pelo menos 10 s desde a última publicação. A interpolação do servo utiliza 50 incrementos com espera de 20 ms. Essas constantes não asseguram período fixo, pois a atuação pode bloquear o ciclo principal. O teste deve medir o intervalo de telemetria durante movimentos.
-
-\textbf{RNF02 -- Detecção de comunicação (implementado):} verificar a idade das mensagens a cada 5 s e indicar ausência de comunicação para idade superior a 15 s. Testar interrupção da fonte; a indicação ocorre na primeira verificação após o limiar. Atrasos de atuação podem produzir indicação falsa de desconexão.
-\subsection{Limitações de projeto}
-\subsubsection{Padrões e organização}
-Preservar módulos separados de aquisição, controle e comunicação, contratos JSON e identificadores de requisitos. Toda alteração deve registrar justificativa, interfaces afetadas e critérios de verificação.
-\subsubsection{Limitações de hardware}
-A posição física da pá não é medida. A torre é movimentada por uma sequência calculada a partir do sensor, sem correção a cada passo. Precisão, folga, torque e limites de curso não foram validados. A referência do potenciômetro não representa medição anemométrica.
-\subsection{Atributos de qualidade}
-\subsubsection{Confiabilidade e disponibilidade}
-O firmware tenta reconectar o Wi-Fi após desconexão. Não há meta de disponibilidade comprovada. \textbf{RNF03 -- Validação (proposto, alta):} rejeitar tipos incorretos, valores não finitos, modos fora de 0--2 e ângulos de torre fora de $[0,360)$ antes de alterar o estado. Testar cada entrada inválida e verificar preservação do estado anterior.
-
-\textbf{RNF04 -- Atualidade dos dados (proposto, alta):} sinalizar falhas de leitura e impedir nova atuação automática externa quando não houver dados climáticos válidos por mais de 15 s. A estratégia de suspensão e o prazo são metas sujeitas à revisão mecânica. Testar expiração e retomada após nova mensagem válida.
-\subsubsection{Segurança}
-\textbf{RNF05 -- Proteção de comandos (proposto, alta):} autenticar operadores, restringir recursos publicados pelo servidor e externalizar credenciais. Verificar rejeição de comandos não autorizados e ausência de exposição de configurações. A operação atual não apresenta controle de acesso do painel ou proteção criptográfica demonstrada.
-\subsubsection{Manutenibilidade}
-\textbf{RNF06 -- Modularidade (parcial):} manter responsabilidades separadas e documentar identificadores, parâmetros de rede, escalas e temporizações. Verificar configuração e dependências por revisão técnica; os módulos existem, mas há parâmetros embutidos no software.
-\subsection{Outros requisitos}
-\subsubsection{Base de dados}
-O estado de controle, a calibração e os caches são voláteis. A persistência de telemetria é uma evolução opcional; sua aprovação deve definir timestamp, retenção, capacidade e recuperação após reinício.
-\subsubsection{Operações e adaptação ao local}
-Antes de operar, verificar montagem, alimentação, ID, conectividade e referência angular. Após reinício, conferir a calibração. Alterações de bancada exigem revisão dos parâmetros físicos e da escala climática. A confirmação de execução por identificador de comando é uma melhoria proposta para distinguir envio, aceitação e conclusão.
-
-\appendix
-\section{Análise de necessidades}
-\subsection{Reconhecimento do problema}
-A bancada exige coordenação entre direção de referência, orientação da torre e passo da pá. A intervenção exclusivamente local dificulta acompanhamento de várias unidades e reprodução dos ensaios. A necessidade central é integrar aquisição, atuação e supervisão para permitir observação e ajustes controlados.
-\subsection{Objetivos e necessidades dos interessados}
-O operador necessita de visibilidade das variáveis e comandos direcionados. A equipe técnica necessita de calibração e parâmetros identificáveis. A equipe de integração necessita de contratos climáticos com unidades definidas. Os objetivos são automatizar os ajustes, centralizar a supervisão e tornar os ensaios reproduzíveis. A efetividade desses objetivos deve ser demonstrada experimentalmente.
-\subsection{Viabilidade e alternativas}
-\textbf{Técnica:} a solução utiliza tecnologias disponíveis na bancada, mas depende de compatibilidade de hardware, comunicação e validação da temporização durante atuação.
-
-\textbf{Econômica:} considerar componentes, alimentação, montagem, treinamento, desenvolvimento, testes e manutenção. Sem orçamento e horas de trabalho definidos, não se afirma retorno financeiro ou viabilidade de prazo.
-
-\textbf{Operacional:} treinamento e referências mecânicas são necessários para evitar comandos incompatíveis com a montagem. \textbf{Legal:} verificar licenças e autorização de uso da infraestrutura compartilhada antes de redistribuição ou ampliação do ambiente.
-
-As alternativas são operação apenas local, supervisão por cliente MQTT genérico ou evolução da interface integrada. A interface existente oferece base para supervisão por unidade; o cliente genérico pode apoiar testes de comunicação.
-
-\section{Diagrama de fluxo de dados}
-\subsection{Contexto}
-A Figura~\ref{fig:contexto} mostra as entradas e saídas do sistema. O operador envia comandos e recebe informações; os sensores e a fonte climática fornecem referências; os atuadores recebem sinais de controle.
-\begin{figure}[!htbp]
-\centering
-\resizebox{\columnwidth}{!}{%
-\begin{tikzpicture}[node distance=1.4cm]
-\node[proc,text width=4cm,minimum height=2cm] (s) {Controle e supervisão\\do aerogerador};
-\node[ent,above=1.8cm of s] (o) {Operador};
-\node[ent,left=1.4cm of s,yshift=1.4cm] (l) {Sensores e\\potenciômetro};
-\node[ent,left=1.4cm of s,yshift=-1.4cm] (c) {Fonte climática};
-\node[ent,right=1.4cm of s,yshift=1.4cm] (m) {Motor da torre};
-\node[ent,right=1.4cm of s,yshift=-1.4cm] (p) {Servo da pá};
-\draw[flow] (o.south west) -- node[lab,left]{Comandos} (s.north west);
-\draw[flow] (s.north east) -- node[lab,right]{Informações} (o.south east);
-\draw[flow] (l) -- node[lab,above]{Leituras} (s);
-\draw[flow] (c) -- node[lab,below]{Velocidade e direção} (s);
-\draw[flow] (s) -- node[lab,above]{Acionamento} (m);
-\draw[flow] (s) -- node[lab,below]{PWM} (p);
-\end{tikzpicture}}
-\caption{DFD de contexto.}\label{fig:contexto}
-\end{figure}
-\subsection{Processos internos}
-O fluxo interno possui quatro funções principais: adquirir e calibrar leituras; receber comandos e dados externos; controlar torre e pá; e calcular e apresentar informações. As referências de calibração e o estado de operação ficam em memória.
-\subsection{Dados principais}
-A Tabela~\ref{tab:dados} resume as informações utilizadas.
-\begin{table}[!htbp]
-\centering\footnotesize
-\renewcommand{\arraystretch}{1.15}
-\caption{Dados de entrada e saída.}\label{tab:dados}
-\begin{tabularx}{\columnwidth}{YY}
-\toprule Dados & Descrição\\\midrule
-Identificador & Inteiro que associa telemetria e comandos à unidade.\\
-Ângulos & Torre e biruta: referência em graus; relativo: $[-180,180]$; pá comandada: $[0,180]$.\\
-Referência de vento & ADC local 0--4095, convertido para 0--100\%; velocidade externa saturada em 0--4 m/s.\\
-Modo e comandos & Modo 0, 1 ou 2; solicitação de calibração; alvos angulares de torre e pá.\\
-Potência estimada & Valor calculado pelo modelo, apresentado como W.\\
-Localização & Descrição textual estática associada ao ID.\\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{DFD de nível 1}
-A Figura~\ref{fig:nivel1} decompõe o sistema em aquisição, recepção de comandos, controle e supervisão. O broker funciona como transporte e não como depósito funcional. Os depósitos representam dados em memória.
-\begin{figure}[!htbp]\centering
-\resizebox{\columnwidth}{!}{%
-\begin{tikzpicture}[x=1cm,y=1cm]
-\node[ent] (o) at (0,0) {Operador};
-\node[proc] (p5) at (5,0) {5.0 Supervisão web};
-\node[dep] (d2) at (10,0) {D2 Cache e gráficos};
-\node[proc] (p2) at (0,-3.5) {2.0 Receber comandos\\e clima};
-\node[proc] (p4) at (5,-3.5) {4.0 Calcular potência\\e publicar estado};
-\node[ent] (c) at (10,-3.5) {Fonte climática};
-\node[proc] (p3) at (0,-7) {3.0 Controlar torre\\e pá};
-\node[dep] (d1) at (5,-7) {D1 Estado e offsets};
-\node[proc] (p1) at (10,-7) {1.0 Adquirir e calibrar};
-\node[ent] (m) at (0,-10.5) {Motor da torre};
-\node[ent] (p) at (5,-10.5) {Servo da pá};
-\node[ent] (l) at (10,-10.5) {Sensores e\\potenciômetro};
-\draw[flow] (o.north east) to[bend left=15] node[lab,above]{Comandos} (p5.north west);
-\draw[flow] (p5.south west) to[bend left=15] node[lab,below]{Exibição} (o.south east);
-\draw[flow] (p5.west) -- ++(-.5,0) |- node[lab,pos=.7,above]{Comando por ID} (p2.north);
-\draw[flow] (p4) -- node[lab,right]{Telemetria e local} (p5);
-\draw[flow] (p5) to[bend left=12] node[lab,above]{Atualização} (d2);
-\draw[flow] (d2) to[bend left=12] node[lab,below]{Consulta} (p5);
-\draw[flow] (c.north) -- ++(0,1) -| (p2.north east);
-\node[lab] at (8,-2.25) {Velocidade e direção};
-\draw[flow] (p2.south) -- ++(0,-.9) -| node[lab,pos=.35,above]{Modo, alvos, clima} (d1.north west);
-\draw[flow] (d1.west) to[bend right=12] node[lab,above]{Referências} (p3.east);
-\draw[flow] (p3.east) to[bend right=12] node[lab,below]{Pá} (d1.west);
-\draw[flow] (p1.west) to[bend right=12] node[lab,above]{Leituras} (d1.east);
-\draw[flow] (d1.east) to[bend right=12] node[lab,below]{Offsets} (p1.west);
-\draw[flow] (d1) -- node[lab,right]{Estado para cálculo} (p4);
-\draw[flow] (p3) -- node[lab,left]{Acionamento} (m);
-\draw[flow] (p3.south east) -- node[lab,above,sloped]{PWM} (p.north west);
-\draw[flow] (l) -- node[lab,right]{Leituras} (p1);
-\end{tikzpicture}}
-\caption{Decomposição funcional do sistema.}\label{fig:nivel1}
-\end{figure}
-D1 agrega variáveis internas de modo, alvos, offsets, clima e posição comandada. D2 representa o cache de localização no servidor e os gráficos no navegador. Os fluxos externos de comandos, informações, leituras, clima e atuação são preservados nos dois níveis.
-\section{Rastreabilidade e revisão}
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Necessidades e requisitos relacionados.}
-\begin{tabularx}{\columnwidth}{YY}\toprule
-Necessidade & Requisitos\\\midrule
-Conhecer orientação e referência angular & RF01--RF03.\\
-Ajustar torre e pá & RF04--RF07.\\
-Integrar fonte climática & RF08 e RNF04.\\
-Acompanhar dados e enviar comandos & RF09--RF12, RNF01--RNF02.\\
-Operar com confiabilidade e manter o sistema & RNF03--RNF06.\\
-\bottomrule\end{tabularx}\end{table}
-A revisão deve conferir consistência de unidades, limites, modos e contratos. Os testes devem abranger conversões angulares, limiares de controle, falhas de sensores, roteamento por ID e temporização durante movimentos. Para cada requisito, registrar resultado, condições e evidência de verificação.
-
-Permanecem pendentes a validação mecânica, as metas de disponibilidade, o orçamento, o cronograma e a aprovação das melhorias propostas. Mudanças posteriores devem identificar requisitos afetados e atualizar os critérios de aceitação. Não se considera esta especificação como evidência de testes físicos concluídos.
+\input{bib}
 
 \end{document}

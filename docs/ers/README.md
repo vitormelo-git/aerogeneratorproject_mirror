@@ -1,7 +1,18 @@
-# Especificação técnica do aerogerador
+# Relatório do projeto do aerogerador (LaTeX modular)
 
-Conteúdo: introdução, descrição geral, 12 requisitos funcionais com entradas, processamento, saídas e aceitação, interfaces externas, desempenho, qualidade, análise de necessidades e viabilidade, DFDs de contexto e nível 1, dicionário de dados e rastreabilidade. Mantém a organização de uma ERS baseada na IEEE 830, sem citações aos slides ou nomes dos arquivos do sistema. Comportamentos implementados e melhorias propostas são identificados separadamente; não se presume validação experimental ou certificação normativa integral.
+Fonte em LaTeX do relatório parcial "Software para Sistema de Controle de Pás e Nacela de um Aerogerador" (SEL0375).
 
-Formatação: A4, duas colunas, fonte de 10 pontos e título institucional. Figuras e tabelas cabem individualmente em uma coluna.
+## Estrutura
 
-No Overleaf, importe overleaf.zip ou envie main.tex e a pasta images. Selecione pdfLaTeX e compile duas vezes. main.pdf contém o mesmo documento compilado.
+- `Main.tex`: preâmbulo, cabeçalho institucional e inclusão dos capítulos.
+- `Capitulos/`: um arquivo por etapa do projeto.
+  - `analise_necessidades.tex`: Seções 1 a 3 (análise de necessidades, estudo da viabilidade e análise econômica).
+  - `analise_requisitos.tex`: Seção 4 (ERS: requisitos funcionais e não funcionais).
+  - `diagrama_fluxo_dados.tex`: Seção 5 (DFD de nível 0 e de nível 1).
+  - `dicionario_dados.tex`, `especificacao_processos.tex`, `diagrama_entidade_relacionamento.tex`, `codificacao_memorial.tex`, `estrategias_testes.tex`, `documentacao_falhas.tex`: capítulos das próximas etapas, ainda vazios. Para incluir um deles, descomente o `\input` correspondente em `Main.tex`.
+- `bib.tex`: referências bibliográficas.
+- `images/`: logos e diagramas (`DFD0.png`: contexto; `DFD1.png`: nível 1).
+
+## Compilação
+
+Use pdfLaTeX e compile duas vezes (ou `latexmk -pdf Main.tex`). No Overleaf, envie a pasta inteira e defina `Main.tex` como documento principal.

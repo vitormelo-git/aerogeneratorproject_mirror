@@ -1,0 +1,54 @@
+\section{Análise de requisitos (ERS)}
+O projeto consistirá no controle da rotação e inclinação das pás de aerogeradores a fim de maximizar a produção de energia. Para isso, o software deverá controlar o aerogerador com base na direção e intensidade do vento provenientes de sensores e executar o comando nos atuadores, que são os motores para a rotação da estrutura, a fim de alinhar o aerogerador com o vento e a inclinação das pás de forma a otimizar a geração de energia.
+
+\subsection{Descrição geral do produto}
+\subsubsection{Perspectiva e funções}
+O software integra a aquisição de variáveis, a lógica de operação e a supervisão. Seu comportamento básico tem como principais funções: obter referências angulares; estabelecer calibração; calcular erro angular; determinar metas de orientação e inclinação de acordo com o modo; apresentar grandezas e potência estimada; e encaminhar comandos e telemetria para a unidade selecionada.
+
+\subsubsection{Características dos usuários}
+A interface destinada ao operador deve apresentar o identificador da unidade, modo selecionado, leituras e situação de comunicação. Configurações de calibração e acesso técnico exigem entendimento dos limites definidos para o aerogerador.
+
+\subsubsection{Restrições gerais}
+As leituras angulares devem respeitar unidades e faixas definidas. Além disso, o controlador deve desconsiderar leituras inválidas para novas decisões automáticas. Ademais, a saída da pá deve permanecer na faixa de 0$^\circ$ a 180$^\circ$ e os comandos devem ser associados a um ID de unidade. Limites de torque, curso real, precisão física e latência de rede requerem validação posterior.
+
+\subsubsection{Hipóteses e dependências}
+Como hipóteses para o funcionamento, considera-se que os sensores estejam instalados e calibrados, que os atuadores recebam alimentação adequada e que cada unidade possua um identificador exclusivo. Outrossim, os dados climáticos externos precisam chegar em unidades consistentes. Por fim, a perda de rede não equivale à falha mecânica da unidade.
+
+\subsection{Requisitos Funcionais (RF)}
+Os requisitos funcionais (RF) especificam as operações esperadas de aquisição, processamento, controle e supervisão. Os três modos de operação do aerogerador que são considerados são automático (opera com referências locais), manual (opera com os ângulos definidos pelo operador) e externo (opera com referências climáticas recebidas de sensores externos). A seleção e os comandos devem ser associados ao identificador de cada unidade, evitando interferência entre aerogeradores.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Requisitos funcionais.}\label{tab:rf}
+\begin{tabularx}{\columnwidth}{lY>{\raggedright\arraybackslash}p{2.6cm}}\toprule
+\textbf{ID} & \textbf{O sistema deverá...} & \textbf{Verificação prevista}\\\midrule
+RF01 & Ler sensores e obter os ângulos de torre e biruta. & Leitura digital 8192 deve resultar em 180$^\circ$ (sem offset).\\
+RF02 & Calibrar as referências angulares a pedido do operador. & Zerar as leituras; em falha, preservar os offsets anteriores.\\
+RF03 & Calcular o ângulo relativo entre biruta e torre. & Torre 350$^\circ$ e biruta 10$^\circ$: resultado +20$^\circ$.\\
+RF04 & Permitir modos automático, manual e externo por unidade. & Alternar modos sem alterar outras unidades.\\
+RF05 & Alinhar a torre automaticamente quando necessário. & Não atuar em 19$^\circ$; atuar em $\pm$20$^\circ$.\\
+RF06 & Receber e executar alvos manuais de torre e pá. & Giro de 350$^\circ$ para 10$^\circ$: +20$^\circ$; limitar pá a 180$^\circ$.\\
+RF07 & Definir automaticamente a inclinação da pá conforme o vento. & Em 27\%, 36\% e 83\%, comandar 45$^\circ$, 15$^\circ$ e 90$^\circ$.\\
+RF08 & Receber velocidade e direção do vento de fonte externa. & Para 2~m/s e 30$^\circ$, obter 50\% e 330$^\circ$.\\
+RF09 & Calcular uma estimativa de potência do aerogerador. & Potência zero sem vento; 15,5 para $v = 1$, $\gamma = 15^\circ$ e $\theta = 0^\circ$.\\
+RF10 & Transmitir dados operacionais e localização da unidade. & Conferir campos recebidos e associação ao ID.\\
+RF11 & Exibir um painel de supervisão por aerogerador. & Simular duas unidades e conferir painéis e aviso de desconexão.\\
+RF12 & Encaminhar comandos remotos à unidade correspondente. & Comando com ID de uma unidade não deve afetar outra.\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Requisitos Não Funcionais (RNF)}
+Os requisitos não funcionais estabelecem condições de qualidade relacionadas a temporização, confiabilidade, segurança e manutenção. Nesse projeto, eles são os apresentados na tabela~\ref{tab:rnf}.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Requisitos não funcionais.}\label{tab:rnf}
+\begin{tabularx}{\columnwidth}{lY>{\raggedright\arraybackslash}p{2.6cm}}\toprule
+\textbf{ID} & \textbf{O sistema deverá...} & \textbf{Verificação prevista}\\\midrule
+RNF01 & Verificar o envio periódico de telemetria e movimentar a pá gradualmente. & Conferir envio após ao menos 10~s e transição do servo em 50 passos de 20~ms.\\
+RNF02 & Sinalizar a ausência de comunicação com uma unidade. & Verificar a cada 5~s e sinalizar quando a última mensagem exceder 15~s.\\
+RNF03 & Rejeitar dados e comandos inválidos antes de atualizar o estado. & Testar tipos incorretos, valores não finitos, modos fora de 0--2 e ângulos inválidos.\\
+RNF04 & Impedir nova atuação automática externa com dados climáticos vencidos. & Simular mais de 15~s sem dados válidos e conferir suspensão e retomada.\\
+RNF05 & Restringir o acesso aos comandos e proteger as credenciais. & Rejeitar comandos não autorizados e conferir que credenciais não sejam expostas.\\
+RNF06 & Manter módulos separados e parâmetros do sistema documentados. & Revisar módulos, dependências, IDs, parâmetros de rede, escalas e tempos.\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Interfaces e dados manipulados}
+O software deverá receber leituras angulares e referências de vento, além de solicitações de modo, calibração e ângulos alvos de posição. Ademais, como saídas, ele deverá produzir comandos para os atuadores, telemetria e informações apresentadas na interface de supervisão. Os dados devem manter unidades explícitas: ângulos em graus, velocidade do vento em m/s e identificação inequívoca da unidade do aerogerador. Por fim, a tecnologia de comunicação e os componentes físicos específicos serão definidos conforme a viabilidade da implementação.
