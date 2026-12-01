@@ -1,3 +1,131 @@
 % Capítulo a ser redigido nas próximas etapas do projeto.
 % Para incluí-lo no relatório, descomente \input{Capitulos/especificacao_processos} em Main.tex.
-% \section{Especificação de processos}
+\section{Especificação de processos}
+
+Os processos descritos no DFD de nível 1 (Figura~\ref{fig:dfd1}) são detalhados a seguir, com entradas, saídas, pré-condições, pós-condições e regras de negócio. A Tabela~\ref{tab:processos} resume os processos e suas entradas e saídas.
+
+\subsection{P1.0 -- Aquisição e calibração}
+\textbf{Entradas:} LeituraSensor (torre e biruta), \texttt{flag\_calibrar}, \texttt{ang} (modo 2). \textbf{Saídas:} \texttt{torre}, \texttt{biruta}, \texttt{relativo}; offsets em D1.
+
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+PARA cada sensor s em \{torre (I2C0), biruta (I2C1)\}:
+  ler 2 bytes do registrador 0x03 do MT6701
+  SE erro de comunicação ENTÃO devolver -1 (inválida)
+  raw \ensuremath{\leftarrow} (b0 << 6) | (b1 >> 2)
+  ângulo \ensuremath{\leftarrow} raw \ensuremath{\cdot} 360 / 16384 - offset_s
+  SE ângulo < 0 ENTÃO ângulo \ensuremath{\leftarrow} ângulo + 360
+SE modo = 2 ENTÃO biruta \ensuremath{\leftarrow} 360 - ang
+SE torre e biruta válidas ENTÃO
+  \ensuremath{\theta} \ensuremath{\leftarrow} biruta - torre, levado a (-180\ensuremath{\sp\circ}, 180\ensuremath{\sp\circ}]
+SENÃO manter o último \ensuremath{\theta} válido
+SE calibrar ENTÃO
+  ler os dois sensores
+  SE ambas válidas ENTÃO offsets \ensuremath{\leftarrow} leituras brutas
+  SENÃO manter offsets anteriores e registrar erro
+\end{Verbatim}
+
+\subsection{P2.0 -- Recepção de comandos}
+\textbf{Entradas:} Comando. \textbf{Saídas:} \texttt{modo\_operacao}, \texttt{flag\_calibrar}, alvos manuais em D1.
+
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+AO CONECTAR AO BROKER:
+  assinar aerogerador/comandos, aerogerador/controle
+  e climatic; publicar Localizacao (QoS 1, retida)
+AO RECEBER mensagem em aerogerador/comandos ou /controle:
+  interpretar JSON; SE inválido ENTÃO descartar
+  SE id \ensuremath{\neq} ID_AEROGERADOR ENTÃO descartar  * RF04, RF12 *
+  SE existe modo_operacao ENTÃO modo \ensuremath{\leftarrow} modo_operacao
+  SE calibrar = 1 ENTÃO flag_calibrar \ensuremath{\leftarrow} verdadeiro
+  SE existem gerador e helice ENTÃO
+     alvos \ensuremath{\leftarrow} (gerador, helice); novo_comando \ensuremath{\leftarrow} verdadeiro
+\end{Verbatim}
+
+\subsection{P6.0 -- Aquisição de dados climáticos}
+\textbf{Entradas:} DadosClimaticos. \textbf{Saídas:} \texttt{velocidade\_externa} e \texttt{angulo\_externo} em D1.
+
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+AO RECEBER mensagem em climatic:
+  interpretar JSON; SE inválido ENTÃO descartar
+  SE existe vel ENTÃO velocidade_externa \ensuremath{\leftarrow} vel
+  SE existe ang ENTÃO angulo_externo \ensuremath{\leftarrow} ang
+\end{Verbatim}
+
+\subsection{P3.0 -- Determinação do controle}
+\textbf{Entradas:} \texttt{relativo}, modo, alvos, \texttt{vento\_pct}. \textbf{Saídas:} ComandoMotor e SinalPWM.
+
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+REPETIR a cada 10 ms:
+  SE flag_calibrar ENTÃO executar calibração (P1.0)
+  \ensuremath{\theta} \ensuremath{\leftarrow} P1.0
+  CASO modo SEJA
+   1 (manual): SE novo_comando ENTÃO
+       d \ensuremath{\leftarrow} alvo_torre - torre, levado a (-180\ensuremath{\sp\circ}, 180\ensuremath{\sp\circ}]
+       SE |d| \ensuremath{\geq} 2\ensuremath{\sp\circ} ENTÃO girar torre d\ensuremath{\cdot}2048/360 passos
+       mover pá até alvo limitado a [0\ensuremath{\sp\circ}, 180\ensuremath{\sp\circ}]
+       em 50 passos de 20 ms
+   0 ou 2 (automático):
+       SE |\ensuremath{\theta}| \ensuremath{\geq} 20\ensuremath{\sp\circ} ENTÃO girar torre \ensuremath{\theta}\ensuremath{\cdot}2048/360 passos
+       SE modo = 0 ENTÃO v% \ensuremath{\leftarrow} ADC \ensuremath{\cdot} 100 / 4095
+       SENÃO v% \ensuremath{\leftarrow} min(max(vel, 0), 4) / 4 \ensuremath{\cdot} 100
+       \ensuremath{\gamma}_alvo \ensuremath{\leftarrow} Tabela \ref{tab:inclinacao_pa}
+       SE \ensuremath{\gamma}_alvo \ensuremath{\neq} \ensuremath{\gamma} ENTÃO mover pá em 50 passos de 20 ms
+\end{Verbatim}
+
+A regra de inclinação da pá é dada pela tabela de decisão da Tabela~\ref{tab:inclinacao_pa}; as faixas intermediárias mantêm a posição anterior e funcionam como histerese, evitando oscilação do servo quando o vento fica perto de um limiar.
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Tabela de decisão da inclinação da pá.}\label{tab:inclinacao_pa}
+\begin{tabularx}{\columnwidth}{@{}lcY@{}}\toprule
+\textbf{Vento (\%)} & \textbf{$\gamma$ alvo} & \textbf{Justificativa}\\\midrule
+$<28$ & $45^\circ$ & Vento fraco: posição de partida.\\
+28 a 35 & mantém & Histerese.\\
+36 a 74 & $15^\circ$ & Vento médio: máxima eficiência.\\
+75 a 82 & mantém & Histerese.\\
+$>82$ & $90^\circ$ & Vento forte: reduz carga (proteção).\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{P4.0 -- Cálculo e publicação do estado}
+\textbf{Entradas:} \texttt{vento\_pct}, $\gamma$, $\theta$, ângulos. \textbf{Saídas:} Telemetria, EventoTelemetria e EventoLocalizacao. A potência é estimada por
+\begin{equation}\label{eq:potencia}
+P = 15{,}5 \cdot \left(\tfrac{v_{\%}}{100}\right)^{3} \cdot \eta(\gamma) \cdot \cos^{2}\theta,
+\end{equation}
+\begin{equation}\label{eq:eficiencia}
+\eta(\gamma) =
+\begin{cases}
+\gamma/15, & \gamma \leq 15^\circ\\
+1 - \left(\frac{\gamma - 15}{75}\right)^{2}, & 15^\circ < \gamma \leq 90^\circ\\
+0, & \gamma > 90^\circ
+\end{cases}
+\end{equation}
+
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+A cada ciclo: calcular P (Eq. \ref{eq:potencia}) com v%, \ensuremath{\gamma} e \ensuremath{\theta} atuais
+SE passaram \ensuremath{\geq} 10 s desde o último envio ENTÃO
+  publicar Telemetria em aerogerador (QoS 1)
+Servidor-ponte:
+  AO RECEBER Telemetria ENTÃO emitir telemetria
+  AO RECEBER Localizacao ENTÃO guardar em D2 e
+     emitir localizacao
+  AO CONECTAR navegador ENTÃO reenviar locais de D2
+\end{Verbatim}
+
+\subsection{P5.0 -- Supervisão}
+\textbf{Entradas:} EventoTelemetria, EventoLocalizacao e ações do operador. \textbf{Saídas:} telas e PedidoPainel.
+
+\begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
+Frota:
+  AO RECEBER telemetria(id): criar card se novo;
+    último_recebimento(id) \ensuremath{\leftarrow} agora; status \ensuremath{\leftarrow} Operacional
+  A cada 5 s, PARA cada id:
+    SE agora - último_recebimento(id) > 15 s
+    ENTÃO status \ensuremath{\leftarrow} Offline                    * RNF02 *
+Painel(id):
+  AO RECEBER telemetria do id: atualizar valores e
+    gráficos (janela de 30 pontos)
+  AO MUDAR modo: enviar \{id, modo_operacao\}
+  AO CALIBRAR (com confirmação): enviar \{id, calibrar: 1\}
+  AO ENVIAR alvos: exigir modo manual e campos
+    preenchidos; enviar \{id, modo 1, gerador, helice\}
+Servidor: AO RECEBER enviar_comando ENTÃO
+  acrescentar id e publicar em aerogerador/comandos
+\end{Verbatim}
