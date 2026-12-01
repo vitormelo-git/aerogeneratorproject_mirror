@@ -1,4 +1,4 @@
-\section{Diagrama Entidade-Relacionamento}\label{sec:der}
+\section{Diagrama entidade-relacionamento}\label{sec:der}
 
 % Caixa de entidade na notação de Chen: nome no topo e atributos abaixo.
 % A chave primária é passada já sublinhada (\underline{...}).
@@ -8,58 +8,50 @@
   #2
   \end{tabular}}
 
-\begin{figure*}[!t]\centering
+\begin{figure}[!htbp]\centering
 \begin{tikzpicture}[
   ent/.style={draw, thick, inner sep=2pt, font=\scriptsize},
-  rel/.style={draw, diamond, aspect=2.4, inner sep=1pt, font=\scriptsize\itshape},
+  rel/.style={draw, diamond, aspect=2, inner sep=0.5pt, font=\scriptsize\itshape},
   card/.style={font=\scriptsize\bfseries}]
-\node[ent] (op) at (0,0) {\entidadeER{OPERADOR}{%
+% Linha superior: OPERADOR -- emite -- COMANDO
+\node[ent] (op) at (-2.35,0) {\entidadeER{OPERADOR}{%
   \underline{id\_operador}\\ nome\\ perfil\\
-  \normalfont\ [operador \textbar\ técnico \textbar\ integrador]}};
-\node[rel] (emite) at (3.2,0) {emite};
-\node[ent] (com) at (6.1,0) {\entidadeER{COMANDO}{%
+  \normalfont\ [operador \textbar\ técnico\\
+  \normalfont\ \textbar\ integrador]}};
+\node[rel] (emite) at (0.15,0) {emite};
+\node[ent] (com) at (2.5,0) {\entidadeER{COMANDO}{%
   \underline{id\_comando}\\ data\_hora\\ modo\_operacao\\ calibrar\\
   alvo\_torre, alvo\_pa\\ aceito, motivo}};
-\node[rel] (recebe) at (9.1,0) {recebe};
-\node[ent] (aero) at (12.6,0) {\entidadeER{AEROGERADOR}{%
+% Lado direito: recebe -- AEROGERADOR -- gera -- LEITURA
+\node[rel] (recebe) at (2.5,-1.85) {recebe};
+\node[ent] (aero) at (2.1,-3.55) {\entidadeER{AEROGERADOR}{%
   \underline{id}\\ local\\ modo\_operacao\\ offset\_torre, offset\_biruta\\
   ultimo\_contato}};
-\node[rel] (gera) at (12.6,-2.6) {gera};
-\node[ent] (leit) at (12.6,-4.6) {\entidadeER{LEITURA DE TELEMETRIA}{%
+\node[rel] (gera) at (2.1,-5.3) {gera};
+\node[ent] (leit) at (2.1,-6.85) {\entidadeER{LEITURA DE TELEMETRIA}{%
   \underline{id\_leitura}\\ data\_hora\\ torre, biruta, relativo\\
   pa, potencia, falha\_sensor}};
-\node[rel] (assina) at (8.8,-2.6) {assina};
-\node[ent] (fonte) at (6.1,-4.6) {\entidadeER{FONTE CLIMÁTICA}{%
+% Lado esquerdo: assina -- FONTE CLIMÁTICA -- fornece -- DADO CLIMÁTICO
+\node[rel] (assina) at (-1.3,-3.55) {assina};
+\node[ent] (fonte) at (-2.35,-5.3) {\entidadeER{FONTE CLIMÁTICA}{%
   \underline{id\_fonte}\\ topico\_mqtt\\ descricao}};
-\node[rel] (fornece) at (3.2,-4.6) {fornece};
-\node[ent] (dado) at (0,-4.6) {\entidadeER{DADO CLIMÁTICO}{%
+\node[rel] (fornece) at (-2.35,-6.85) {fornece};
+\node[ent] (dado) at (-2.35,-8.35) {\entidadeER{DADO CLIMÁTICO}{%
   \underline{id\_dado}\\ data\_hora\\ vel, ang}};
 
-\draw (op) -- node[card,above,pos=0.25]{1} (emite);
-\draw (emite) -- node[card,above,pos=0.75]{N} (com);
-\draw (com) -- node[card,above,pos=0.25]{N} (recebe);
-\draw (recebe) -- node[card,above,pos=0.75]{1} (aero);
+\draw (op) -- node[card,above,pos=0.3]{1} (emite);
+\draw (emite) -- node[card,above,pos=0.7]{N} (com);
+\draw (com) -- node[card,right,pos=0.3]{N} (recebe);
+\draw (recebe) -- node[card,right,pos=0.7]{1} (aero);
 \draw (aero) -- node[card,right,pos=0.3]{1} (gera);
 \draw (gera) -- node[card,right,pos=0.7]{N} (leit);
-\draw (aero) -- node[card,above left,pos=0.3]{N} (assina);
-\draw (assina) -- node[card,above left,pos=0.7]{1} (fonte);
-\draw (dado) -- node[card,above,pos=0.25]{N} (fornece);
-\draw (fornece) -- node[card,above,pos=0.75]{1} (fonte);
+\draw (aero) -- node[card,above,pos=0.3]{N} (assina);
+\draw (assina) -- node[card,left,pos=0.7]{1} (fonte);
+\draw (fonte) -- node[card,right,pos=0.3]{1} (fornece);
+\draw (fornece) -- node[card,right,pos=0.7]{N} (dado);
 \end{tikzpicture}
-\caption{Diagrama entidade-relacionamento proposto (notação de Chen; atributos dentro das entidades).}\label{fig:der}
-\end{figure*}
+\caption{Diagrama entidade-relacionamento proposto.}\label{fig:der}
+\end{figure}
 
-Na versão analisada, os dados de operação ficam apenas em memória: D1 na RAM da ESP32 e D2 no servidor e nos navegadores. O repositório traz um esquema Mongoose para histórico (\texttt{src/models/aerogerador.js}), mas ele não é importado pelo servidor e aponta para uma coleção com nome provisório. Para dar persistência ao histórico, aos comandos e à configuração das unidades, derivou-se do dicionário de dados o modelo conceitual da Figura~\ref{fig:der}, em notação de Chen~\cite{chen1976}, com atributos listados dentro das entidades e chaves primárias sublinhadas.
+As entidades do sistema desenvolvido relacionam-se umas com as outras conforme a Figura~\ref{fig:der}, elaborada em notação de Chen~\cite{chen1976}. Entre as entidades, o aerogerador é uma unidade física e o centro do modelo; a leitura de telemetria é cada pacote de medições enviado a cada 10~s, com data e hora. Além disso, cada comando é uma ordem enviada pelo painel, registrada com o seu resultado. Já o operador é quem usa o painel, com o perfil associado a ele. Por fim, a fonte climática é a origem dos dados externos de vento, e o dado climático é cada medição recebida dela.
 
-As cardinalidades seguem as regras do sistema: cada aerogerador gera muitas leituras e recebe muitos comandos, mas cada comando se destina a um único ID (RF12); cada comando é emitido por um operador autenticado (RNF05); cada unidade assina uma fonte climática, e cada fonte fornece muitos registros com data e hora, o que permite verificar se os dados estão vencidos (RNF04). O perfil do operador reflete os três tipos de usuário da Seção~\ref{sec:perfil}. A Tabela~\ref{tab:entidades} compara o modelo com o que existe no repositório.
-
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Entidades: situação atual e implementação proposta.}\label{tab:entidades}
-\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}YY@{}}\toprule
-\textbf{Entidade} & \textbf{No repositório} & \textbf{Proposta}\\\midrule
-AEROGERADOR & \texttt{id} e \texttt{local} só em memória; modo e offsets só na RAM da ESP32. & Coleção \texttt{aerogeradores}; offsets também na NVS da ESP32.\\
-LEITURA DE TELEMETRIA & Esquema Mongoose existe, mas não é usado. & Coleção \texttt{telemetria}, gravada a cada mensagem.\\
-COMANDO & Não registrado. & Coleção \texttt{comandos} (auditoria).\\
-OPERADOR & Inexistente. & Credenciais do painel.\\
-FONTE e DADO CLIMÁTICOS & Apenas o último valor, sem data. & Coleção \texttt{clima} com data e hora.\\
-\bottomrule\end{tabularx}\end{table}

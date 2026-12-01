@@ -12,7 +12,7 @@
 \texttt{biruta} ($\beta$) & real & $^\circ$ & $[0, 360)$; $-1$ em falha & MT6701 (I2C1) ou $360 - \texttt{ang}$ & Direção do vento (sensor local ou fonte externa no modo 2).\\
 \texttt{relativo} ($\theta$) & real & $^\circ$ & $(-180, 180]$ & P1.0 & Desalinhamento $\beta - \alpha$ normalizado.\\
 \texttt{pa} ($\gamma$) & inteiro & $^\circ$ & 0 a 180 & P3.0 & Posição comandada do servomotor da pá.\\
-\texttt{potencia} & real & W & 0 a 15,5 & P4.0 & Potência estimada (não medida), Eq.~(4).\\
+\texttt{potencia} & real & W & 0 a 15,5 & P4.0 & Potência estimada (não medida), Eq.~\eqref{eq:potencia}.\\
 \texttt{vento\_pct} & inteiro & \% & 0 a 100 & ADC ou \texttt{vel} & Intensidade normalizada do vento.\\
 \texttt{vel} & real & m/s & saturada em 0 a 4 & fonte climática & Velocidade do vento externa.\\
 \texttt{ang} & real & $^\circ$ & qualquer real & fonte climática & Direção do vento externa.\\
@@ -64,7 +64,7 @@ D1 EstadoOperacional = offset_torre + offset_biruta
      + flag_calibrar + velocidade_externa + angulo_externo
      + theta_relativo + angulo_atual_pa + alvo_base_memoria
      + potencia_atual
-     * variáveis em RAM da ESP32;*
+     * variáveis em RAM da ESP32 *
 D2 EstadoSupervisao = \{id + local\}
      + \{id + ultimo_recebimento + status\}
      + \{RegistroGrafico\}
@@ -101,15 +101,15 @@ A Tabela~\ref{tab:elementos} descreve os elementos de dados primitivos, com tipo
 \begin{tabularx}{\columnwidth}{Y>{\raggedright\arraybackslash}p{3.2cm}}\toprule
 \textbf{Parâmetro} & \textbf{Valor}\\\midrule
 Passos por volta do motor da torre & 2048 ($\approx$5,69 passos/grau)\\
-Velocidade do motor & 5 rpm (5859 $\mu$s/passo)\\
+Velocidade do motor & 5~rpm (5859~$\mu$s/passo)\\
 Tolerância do alinhamento automático & $\pm 20^\circ$\\
 Tolerância do comando manual da torre & $2^\circ$\\
-Barramentos I2C & 400 kHz; end. 0x06; reg. 0x03\\
-PWM do servo & 50 Hz, 13 bits\\
-Transição do servo & 50 passos $\times$ 20 ms\\
-Período do laço principal & 10 ms\\
-Intervalo de telemetria & 10 s\\
-Verificação de comunicação (frota) & 5 s; offline após 15 s\\
-Potência máxima estimada & 15,5 W\\
-Velocidade externa máxima & 4 m/s\\
+Barramentos I2C & 400~kHz; end. 0x06; reg. 0x03\\
+PWM do servo & 50~Hz, 13 bits\\
+Transição do servo & 50 passos $\times$ 20~ms\\
+Período do laço principal & 10~ms\\
+Intervalo de telemetria & 10~s\\
+Verificação de comunicação (frota) & 5~s; offline após 15~s\\
+Potência máxima estimada & 15,5~W\\
+Velocidade externa máxima & 4~m/s\\
 \bottomrule\end{tabularx}\end{table}

@@ -1,4 +1,4 @@
-\section{Codificação e Memorial de Procedimentos}\label{sec:codificacao}
+\section{Codificação e memorial de procedimentos}\label{sec:codificacao}
 
 \subsection{Organização do código}
 A implementação está no repositório do grupo~\cite{repositorio}, analisado no commit 74398db. O firmware é escrito em C sobre o ESP-IDF (FreeRTOS), compilado pelo PlatformIO para a placa \texttt{esp32doit-devkit-v1}; o supervisório usa Node.js com Express 5, Socket.IO 4, mqtt.js 5 e Mongoose 9, e as páginas usam HTML, CSS e JavaScript com Chart.js. A comunicação passa pelo broker MQTT do laboratório. A Tabela~\ref{tab:arquivos} relaciona cada arquivo ao processo do DFD que implementa.
@@ -40,7 +40,7 @@ Potenciômetro (vento) & ADC1 canal 6 & 34\\
 \item \textbf{Recepção:} as mensagens MQTT são tratadas na tarefa do cliente MQTT, que altera variáveis globais lidas pelo laço principal.
 \end{enumerate}
 
-A Listagem~\ref{lst:theta} mostra o cálculo do desalinhamento, base dos RF03 e RF05.
+A Listagem~\ref{lst:theta} mostra o cálculo do desalinhamento, base dos requisitos RF03 e RF05.
 
 \begin{listagem}[!htbp]
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize]
@@ -74,7 +74,7 @@ float obter_theta_relativo(void) {
 \item \textbf{Troca de modo:} usar o seletor do painel; o comando enviado contém apenas \texttt{modo\_operacao}.
 \item \textbf{Operação manual:} selecionar o modo 1, informar $\alpha$ (torre) e $\gamma$ (pá) e enviar. O painel bloqueia o envio fora do modo manual.
 \item \textbf{Operação externa:} selecionar o modo 2. A unidade passa a usar \texttt{vel} e \texttt{ang} do tópico \texttt{climatic} no lugar do potenciômetro e da biruta.
-\item \textbf{Nova unidade:} gravar o firmware com \texttt{ID\_AEROGERADOR} e \texttt{LOCAL\_AEROGERADOR} exclusivos; o card surge sozinho na frota.
+\item \textbf{Nova unidade:} gravar o firmware com \texttt{ID\_AEROGERADOR} e \texttt{LOCAL\_AEROGERADOR} exclusivos; o card surge automaticamente na frota.
 \end{itemize}
 
 \subsection{Memorial de manutenção}
@@ -86,6 +86,7 @@ float obter_theta_relativo(void) {
 \end{itemize}
 
 \subsection{Rastreabilidade dos requisitos}
+A Tabela~\ref{tab:rastreabilidade} relaciona cada requisito funcional às funções e aos arquivos que o implementam.
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Requisitos funcionais e código.}\label{tab:rastreabilidade}

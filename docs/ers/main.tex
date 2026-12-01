@@ -10,11 +10,24 @@
 \usepackage{url}
 \usepackage{xcolor}
 \usepackage{fancyvrb}
+\usepackage{placeins}
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric}
 \usepackage[hidelinks]{hyperref}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \DeclareCaptionType{listagem}[Listagem][Lista de listagens]
+% Parâmetros de flutuantes mais permissivos, para que tabelas e figuras
+% fiquem próximas do ponto em que são citadas no texto.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setcounter{dbltopnumber}{2}
 \pagestyle{plain}
 \setlength{\tabcolsep}{3pt}
 \setlength{\emergencystretch}{3em}
@@ -49,14 +62,21 @@ João Augusto Marcon de Castro - Nº USP: 14747152
 % Seção 5: diagramas de fluxo de dados
 \input{Capitulos/diagrama_fluxo_dados}
 
-% Etapas seguintes do projeto (ainda sem conteúdo no relatório parcial).
-% Descomente cada linha quando o capítulo correspondente for redigido.
+% Seção 6: dicionário de dados
 \input{Capitulos/dicionario_dados}
+% Seção 7: especificação de processos
 \input{Capitulos/especificacao_processos}
+% Seção 8: diagrama entidade-relacionamento
 \input{Capitulos/diagrama_entidade_relacionamento}
+% Seção 9: codificação e memorial de procedimentos
 \input{Capitulos/codificacao_memorial}
+% Seção 10: estratégias de testes
 \input{Capitulos/estrategias_testes}
+% Seção 11: documentação das falhas
 \input{Capitulos/documentacao_falhas}
+
+% Garante que nenhuma tabela ou figura pendente seja posicionada depois das referências.
+\FloatBarrier
 
 \input{bib}
 

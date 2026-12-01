@@ -1,69 +1,69 @@
 \section{Análise de necessidades}
 
 \subsection{Problema e motivação}
-Em um aerogerador, a orientação do conjunto de estruturas, em especial das pás e da nacela, em relação à direção do vento e a inclinação das pás, impacta diretamente no seu funcionamento, tendo um comportamento ótimo dependendo das condições atmosféricas. Tendo isso em mente, notou-se a necessidade de um sistema que pudesse ajustar a estrutura do aerogerador de forma a otimizar a geração de energia, uma vez que, em diversas situações, são necessárias intervenções manuais frequentes, o que dificulta o acompanhamento de variáveis e a padronização do funcionamento de um parque eólico como um todo.
+Em um aerogerador, a orientação do conjunto de estruturas, em especial das pás e da nacela, em relação à direção do vento e a inclinação das pás impactam diretamente seu funcionamento, cujo comportamento ótimo depende das condições atmosféricas. Tendo isso em mente, notou-se a necessidade de um sistema que pudesse ajustar a estrutura do aerogerador de forma a otimizar a geração de energia, uma vez que, em diversas situações, são necessárias intervenções manuais frequentes, o que dificulta o acompanhamento de variáveis e a padronização do funcionamento de um parque eólico como um todo.
 
 \subsection{Proposta de implementação}
-Propõe-se desenvolver um software de controle e supervisão (WindControl) capaz de receber referências de vento e de posição, calcular o desalinhamento angular entre a direção do vento e da nacela. Além disso, ele deve permitir a seleção dos modos de operação (automático, manual e externo) e apresentar as principais variáveis ao operador. Ademais, será desenvolvida uma maquete de laboratório para demonstrar a aquisição, o processamento e o envio de comandos; na etapa de desenvolvimento, entradas e respostas também poderão ser simuladas. O objetivo do protótipo é demonstrar o funcionamento do sistema de maneira prática, além de facilitar os testes.
+Propõe-se desenvolver um software de controle e supervisão (WindControl) capaz de receber referências de vento e de posição e de calcular o desalinhamento angular entre a direção do vento e a da nacela. Além disso, ele deve permitir a seleção dos modos de operação (automático, manual e externo) e apresentar as principais variáveis ao operador. Ademais, será desenvolvida uma maquete de laboratório para demonstrar a aquisição, o processamento e o envio de comandos; na etapa de desenvolvimento, entradas e respostas também poderão ser simuladas. O objetivo do protótipo é demonstrar o funcionamento do sistema de maneira prática, além de facilitar os testes.
 
 \subsection{Pesquisa de mercado}
-\subsubsection{Mercado e público-alvo.}
+\subsubsection{Mercado e público-alvo}
 O WindControl visa ser uma solução comercial de supervisão de aerogeradores, voltada às empresas gestoras de parques eólicos, prestadoras de serviços de operação e manutenção e integradoras de automação. O produto pretende disponibilizar, por uma interface web, informações de operação, indicadores por unidade, estado de comunicação e comandos autorizados de ajuste da nacela e da inclinação das pás. No Brasil, a geração eólica atingiu 116,5~TWh em 2025, conforme o Balanço Energético Nacional 2026, o que evidencia a relevância do setor~\cite{epe2026}.
 
-\subsubsection{Concorrência e soluções semelhantes.}
+\subsubsection{Concorrência e soluções semelhantes}
 A GreenPowerMonitor oferece soluções especializadas, como GPM SCADA e GPM Horizon, para monitoramento e gestão de empreendimentos de energia renovável~\cite{gpm}. A ThingsBoard disponibiliza infraestrutura de IoT para telemetria, painéis, alarmes e comunicação com dispositivos, com alternativas de contratação em nuvem~\cite{thingsboard}.
 
 \subsection{Perfil dos usuários}\label{sec:perfil}
 Os usuários do software desenvolvido são empresas gestoras de parques eólicos. Nelas, o operador deve conseguir identificar a unidade, acompanhar suas variáveis, selecionar o modo e solicitar ajustes. A equipe técnica realiza montagem, calibração, diagnóstico e manutenção. O responsável pela integração de dados poderá configurar a origem das informações climáticas externas.
 
 \subsection{Funções desejadas do sistema}
-Como funções desejadas a serem realizadas pelo software, pode-se destacar: a aquisição e a calibração dos ângulos; o cálculo do desalinhamento; a seleção dos modos automático, manual e externo; a definição de posições alvo da nacela e da pá; a interpretação do vento; a estimativa de potência; a transmissão de telemetria; e a supervisão e o encaminhamento de comandos por identificador de unidade. Para detalhar essas funcionalidades, foi elaborada a tabela~\ref{tab:rf} que representa os requisitos funcionais do sistema.
+Como funções desejadas a serem realizadas pelo software, pode-se destacar: a aquisição e a calibração dos ângulos; o cálculo do desalinhamento; a seleção dos modos automático, manual e externo; a definição de posições alvo da nacela e da pá; a interpretação do vento; a estimativa de potência; a transmissão de telemetria; e a supervisão e o encaminhamento de comandos por identificador de unidade. Para detalhar essas funcionalidades, foi elaborada a Tabela~\ref{tab:rf}, que apresenta os requisitos funcionais do sistema.
 
 \subsection{Desempenho desejado}
-A especificação inicial utiliza os parâmetros do sistema descrito no primeiro relatório: tentativa de publicação de telemetria após pelo menos 10~s, verificação de comunicação a cada 5~s. Além disso, espera-se que o controle de modos possa ser realizado facilmente pelo operador do software.
+A especificação inicial utiliza os parâmetros do sistema descrito no primeiro relatório: tentativa de publicação de telemetria em intervalos de pelo menos 10~s e verificação de comunicação a cada 5~s. Além disso, espera-se que o controle de modos possa ser realizado facilmente pelo operador do software.
 
 \subsection{Tecnologia e ambiente}
 O desenvolvimento priorizará uma aplicação web de supervisão, acessível em navegador, na qual o operador poderá selecionar o aerogerador, visualizar leituras e indicadores, consultar gráficos, identificar falhas de comunicação e solicitar mudanças de modo, calibração e posições de referência. O front-end poderá empregar HTML, CSS e JavaScript; a escolha da biblioteca visual e do ambiente de hospedagem ficará para a implementação. O uso em computador conectado à rede local é suficiente para os primeiros testes, sem exigir aplicativo instalado no equipamento do operador. A interface web exibirá as informações, mas não será, por si só, o local de armazenamento permanente. Um serviço de aplicação receberá a telemetria, validará e organizará dados por ID, manterá o estado recente e encaminhará solicitações da interface.
 
-O ESP32 será utilizado como unidade embarcada, responsável pela aquisição das leituras dos sensores, execução do controle local e acionamento do motor de orientação e do servomotor das pás. A comunicação entre a ESP32 e o serviço de aplicação dependerá da rede disponível; a interface web deverá indicar quando os dados estiverem desatualizados.
+A ESP32 será utilizada como unidade embarcada, responsável pela aquisição das leituras dos sensores, execução do controle local e acionamento do motor de orientação e do servomotor das pás. A comunicação entre a ESP32 e o serviço de aplicação dependerá da rede disponível; a interface web deverá indicar quando os dados estiverem desatualizados.
 
 \subsection{Limitações do projeto}
-Como o projeto inicialmente se tratará de um protótipo, a aquisição de dados está diretamente relacionada aos sensores utilizados. Logo, os resultados dependerão da qualidade dos sensores, da calibração, das limitações dos atuadores e da comunicação. Outrossim, a potência apresentada será uma estimativa e não uma medição elétrica.
+Como o projeto consiste inicialmente em um protótipo, a aquisição de dados está diretamente relacionada aos sensores utilizados. Logo, os resultados dependerão da qualidade dos sensores, da calibração, das limitações dos atuadores e da comunicação. Outrossim, a potência apresentada será uma estimativa e não uma medição elétrica.
 
 \section{Estudo da viabilidade}
 
 \subsection{Viabilidade técnica}
-Para a implementação, do ponto de vista técnico, o projeto seria implementado tendo como base um front-end web que pode ser desenvolvido em HTML, CSS e JavaScript, executado em um navegador convencional. Um serviço de aplicação recebe a telemetria, valida mensagens, organiza o estado por identificador e encaminha comandos, enquanto um ESP32 realiza a aquisição de sensores e controle local.
+Do ponto de vista técnico, o projeto seria implementado tendo como base um front-end web, que pode ser desenvolvido em HTML, CSS e JavaScript e executado em um navegador convencional. Um serviço de aplicação recebe a telemetria, valida mensagens, organiza o estado por identificador e encaminha comandos, enquanto uma ESP32 realiza a aquisição dos sensores e o controle local.
 
 Os principais riscos estão na integração navegador--servidor--ESP32, nas falhas de comunicação, na validação de comandos e na segurança da atuação.
 
 \subsection{Viabilidade econômica}
 O projeto demonstra-se viável economicamente, principalmente pela possibilidade de utilização de ferramentas de desenvolvimento gratuitas, bibliotecas de código aberto e infraestrutura computacional já disponível. Como o sistema será composto por uma aplicação web, um serviço de comunicação e uma unidade embarcada ESP32, os principais custos estão associados ao desenvolvimento, à integração dos componentes e à manutenção do software. Além disso, a utilização de um servidor local durante os testes permite reduzir despesas iniciais com hospedagem.
 
-Para estimar o investimento necessário, considerou-se um esforço de 192 horas de desenvolvimento, incluindo uma reserva de 20\% para imprevistos. Adotando uma taxa hipotética de R\$~30,00 por hora, obtém-se um custo de R\$~5.760,00. Acrescentando R\$~50,00 para a aquisição do ESP32 e R\$~300,00 referentes a três meses de hospedagem e manutenção, o custo-base estimado é de R\$~6.110,00.
+Para estimar o investimento necessário, considerou-se um esforço de 192 horas de desenvolvimento, incluindo uma reserva de 20\% para imprevistos. Adotando uma taxa hipotética de R\$~30,00 por hora, obtém-se um custo de R\$~5.760,00. Acrescentando R\$~50,00 para a aquisição da ESP32 e R\$~300,00 referentes a três meses de hospedagem e manutenção, o custo-base estimado é de R\$~6.110,00.
 
-Considerando uma possível comercialização do software sob encomenda, foi estabelecida uma margem bruta de lucro de 25\% sobre o preço de venda, resultando em um valor estimado de R\$~8.146,67 e lucro bruto de aproximadamente R\$~2.036,67, antes de impostos e outros custos não considerados. Ademais, a prestação de serviços de manutenção e suporte poderá representar uma fonte de receita recorrente posteriormente. Os cálculos mais detalhados são apresentados na seção~\ref{sec:economica}.
+Considerando uma possível comercialização do software sob encomenda, foi estabelecida uma margem bruta de lucro de 25\% sobre o preço de venda, resultando em um valor estimado de R\$~8.146,67 e lucro bruto de aproximadamente R\$~2.036,67, antes de impostos e outros custos não considerados. Ademais, a prestação de serviços de manutenção e suporte poderá representar uma fonte de receita recorrente posteriormente. Os cálculos detalhados são apresentados na Seção~\ref{sec:economica}.
 
 \subsection{Viabilidade operacional e legal}
-Tendo em vista as soluções propostas, não há restrições legais severas para a implementação. Apenas seria necessária a verificação das licenças das bibliotecas e os mecanismos de proteção dos comandos; a disponibilidade de rede e as condições mecânicas limitam a operação.
+Tendo em vista as soluções propostas, não há restrições legais severas para a implementação. Seriam necessárias apenas a verificação das licenças das bibliotecas e a definição de mecanismos de proteção dos comandos. Já a disponibilidade de rede e as condições mecânicas limitam a operação.
 
 \section{Análise econômica}\label{sec:economica}
 
 \subsection{Custos de aquisição}
-Tendo em vista que os custos de aquisição estão relacionados aos recursos necessários para desenvolver e testar a plataforma. Dessa forma, como será desenvolvido um software e um firmware que irão se comunicar entre si em uma ESP32, os custos de aquisição estariam relacionados a uma ESP32, sensores e computadores. Para o desenvolvimento inicial, pode-se utilizar linguagens e bibliotecas sem licenças comerciais obrigatórias, o que barateará os custos de aquisição.
+Os custos de aquisição estão relacionados aos recursos necessários para desenvolver e testar a plataforma. Como serão desenvolvidos um software e um firmware, executado em uma ESP32, que se comunicarão entre si, esses custos estão associados à ESP32, aos sensores e aos computadores. Para o desenvolvimento inicial, podem-se utilizar linguagens e bibliotecas sem licenças comerciais obrigatórias, o que reduz os custos de aquisição, resumidos na Tabela~\ref{tab:aquisicao}.
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Custos de aquisição previstos.}\label{tab:aquisicao}
 \begin{tabularx}{\columnwidth}{Yccl}\toprule
 \textbf{Aspecto} & \textbf{Sim} & \textbf{Não} & \textbf{Custo estimado}\\\midrule
-Ferramentas gratuitas de desenvolvimento & X & -- & R\$ 0 em licenças\\
+Ferramentas gratuitas de desenvolvimento & X & -- & R\$~0 em licenças\\
 Computadores e rede já disponíveis & X & -- & Sem nova aquisição\\
-ESP32 e componentes da maquete & X & -- & R\$50\\
+ESP32 e componentes da maquete & X & -- & R\$~50\\
 Licenças comerciais obrigatórias & -- & X & Não previstas\\
 \bottomrule\end{tabularx}\end{table}
 
 \subsection{Custos de iniciação}
-Os custos de iniciação referem-se à preparação do repositório, à instalação de dependências, à configuração local do servidor e a testes com dados simulados. Dessa forma, o custo relacionado a elas está agregado as horas de trabalho do programador. Sendo assim, serão computados juntamente aos custos relacionados ao projeto na seção~\ref{sec:custos_projeto}.
+Os custos de iniciação referem-se à preparação do repositório, à instalação de dependências, à configuração local do servidor e a testes com dados simulados. Dessa forma, o custo relacionado a essas atividades está agregado às horas de trabalho do programador (Tabela~\ref{tab:iniciacao}) e é computado juntamente com os custos relacionados ao projeto, na Seção~\ref{sec:custos_projeto}.
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Custos de iniciação previstos.}\label{tab:iniciacao}
@@ -74,8 +74,8 @@ Configuração de servidor e testes & X & -- & Incluso nas horas\\
 Treinamento introdutório dos operadores & X & -- & Incluso na documentação\\
 \bottomrule\end{tabularx}\end{table}
 
-\subsection{Custos Relacionados ao Projeto}\label{sec:custos_projeto}
-Os maiores custos relacionados ao projeto compreendem o levantamento de requisitos, a construção da interface, a programação do serviço, o firmware, testes e documentação. Para estimar o custo econômico, utilizam-se 160 horas estimadas de trabalho e uma reserva de 32 horas (20\%).
+\subsection{Custos relacionados ao projeto}\label{sec:custos_projeto}
+Os maiores custos relacionados ao projeto compreendem o levantamento de requisitos, a construção da interface, a programação do serviço, o firmware, os testes e a documentação. Para estimar o custo econômico, utilizam-se 160 horas estimadas de trabalho e uma reserva de 32 horas (20\%), distribuídas conforme a Tabela~\ref{tab:implementacao}, o que resulta na Equação~\eqref{eq:custodesenv}.
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Custo de implementação.}\label{tab:implementacao}
@@ -92,26 +92,26 @@ Reserva de contingência (20\%) & 32 & 960\\
 \textbf{Total ilustrativo} & \textbf{192} & \textbf{5.760}\\
 \bottomrule\end{tabularx}\end{table}
 
-\begin{equation}
+\begin{equation}\label{eq:custodesenv}
 C_{\text{desenv}} = (160 + 0{,}20 \times 160)\,\text{h} \times 30\,\text{R\$/h} = \text{R\$\,5.760}.
 \end{equation}
 
-\subsection{Custos Permanentes}
-Os custos permanentes decorrem da hospedagem, conectividade, energia, correções e suporte técnico após a implantação do sistema. Em um cenário comercial, foram consideradas apenas como hipóteses o uso de serviço externo a R\$~40/mês e 2 horas de manutenção por mês a R\$~30/h, totalizando R\$~100/mês.
+\subsection{Custos permanentes}
+Os custos permanentes decorrem da hospedagem, da conectividade, da energia, das correções e do suporte técnico após a implantação do sistema. Em um cenário comercial, foram considerados, apenas como hipóteses, o uso de serviço externo a R\$~40/mês e 2 horas de manutenção por mês a R\$~30/h, totalizando R\$~100/mês (Tabela~\ref{tab:mensais}).
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Despesas mensais.}\label{tab:mensais}
 \begin{tabularx}{\columnwidth}{Yccl}\toprule
 \textbf{Aspecto} & \textbf{Sim} & \textbf{Não} & \textbf{Valor/mês}\\\midrule
-Hospedagem externa & X & -- & R\$ 40\\
-Suporte/manutenção: 2 h & X & -- & R\$ 60\\
+Hospedagem externa & X & -- & R\$~40\\
+Suporte/manutenção: 2~h & X & -- & R\$~60\\
 Domínio próprio & -- & X & A orçar\\
-\textbf{Subtotal considerado} & & & \textbf{R\$ 100}\\
+\textbf{Subtotal considerado} & & & \textbf{R\$~100}\\
 \bottomrule\end{tabularx}\end{table}
 
 \subsection{Margem de lucro e preço de venda estimado}
 Para avaliar um possível retorno, considera-se um contrato de implantação sob encomenda, cujo preço remunera o esforço completo de desenvolvimento e três meses opcionais de hospedagem. Adota-se, como meta comercial hipotética, uma margem bruta de 25\% sobre o faturamento:
-\begin{equation}
+\begin{equation}\label{eq:margem}
 M = \frac{P - C}{P}, \qquad P = \frac{C}{1 - M}.
 \end{equation}
 Com custo-base $C = \text{R\$\,5.760} + 3 \times \text{R\$\,100} + 50 = \text{R\$\,6.110}$ e $M = 0{,}25$, obtém-se:
@@ -123,4 +123,4 @@ O lucro bruto estimado seria $P - C = \text{R\$\,2.037}$.
 A operação posterior poderá ser cobrada separadamente. Com gastos mensais supostos de R\$~100, uma mensalidade de R\$~135 implicaria uma contribuição bruta aproximada de R\$~35/mês.
 
 \subsection{Conclusão econômica}
-O projeto é economicamente plausível, pois pode aproveitar infraestrutura já existente e ferramentas gratuitas. Além de proporcionar uma fonte recorrente de lucro após o pagamento dos custos de implementação.
+O projeto é economicamente plausível, pois pode aproveitar infraestrutura já existente e ferramentas gratuitas, além de proporcionar uma fonte recorrente de lucro após o pagamento dos custos de implementação.

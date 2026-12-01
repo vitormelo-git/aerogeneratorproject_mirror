@@ -1,12 +1,12 @@
 \section{Análise de requisitos (ERS)}
-O projeto consistirá no controle da rotação e inclinação das pás de aerogeradores a fim de maximizar a produção de energia. Para isso, o software deverá controlar o aerogerador com base na direção e intensidade do vento provenientes de sensores e executar o comando nos atuadores, que são os motores para a rotação da estrutura, a fim de alinhar o aerogerador com o vento e a inclinação das pás de forma a otimizar a geração de energia.
+O projeto consistirá no controle da rotação e inclinação das pás de aerogeradores a fim de maximizar a produção de energia. Para isso, o software deverá controlar o aerogerador com base na direção e na intensidade do vento, provenientes de sensores, e executar os comandos nos atuadores (os motores de rotação da estrutura e de inclinação das pás), a fim de alinhar o aerogerador com o vento e ajustar a inclinação das pás de forma a otimizar a geração de energia.
 
 \subsection{Descrição geral do produto}
 \subsubsection{Perspectiva e funções}
 O software integra a aquisição de variáveis, a lógica de operação e a supervisão. Seu comportamento básico tem como principais funções: obter referências angulares; estabelecer calibração; calcular erro angular; determinar metas de orientação e inclinação de acordo com o modo; apresentar grandezas e potência estimada; e encaminhar comandos e telemetria para a unidade selecionada.
 
 \subsubsection{Características dos usuários}
-A interface destinada ao operador deve apresentar o identificador da unidade, modo selecionado, leituras e situação de comunicação. Configurações de calibração e acesso técnico exigem entendimento dos limites definidos para o aerogerador.
+A interface destinada ao operador deve apresentar o identificador da unidade, o modo selecionado, as leituras e a situação de comunicação. Configurações de calibração e acesso técnico exigem entendimento dos limites definidos para o aerogerador.
 
 \subsubsection{Restrições gerais}
 As leituras angulares devem respeitar unidades e faixas definidas. Além disso, o controlador deve desconsiderar leituras inválidas para novas decisões automáticas. Ademais, a saída da pá deve permanecer na faixa de 0$^\circ$ a 180$^\circ$ e os comandos devem ser associados a um ID de unidade. Limites de torque, curso real, precisão física e latência de rede requerem validação posterior.
@@ -14,8 +14,8 @@ As leituras angulares devem respeitar unidades e faixas definidas. Além disso, 
 \subsubsection{Hipóteses e dependências}
 Como hipóteses para o funcionamento, considera-se que os sensores estejam instalados e calibrados, que os atuadores recebam alimentação adequada e que cada unidade possua um identificador exclusivo. Outrossim, os dados climáticos externos precisam chegar em unidades consistentes. Por fim, a perda de rede não equivale à falha mecânica da unidade.
 
-\subsection{Requisitos Funcionais (RF)}
-Os requisitos funcionais (RF) especificam as operações esperadas de aquisição, processamento, controle e supervisão. Os três modos de operação do aerogerador que são considerados são automático (opera com referências locais), manual (opera com os ângulos definidos pelo operador) e externo (opera com referências climáticas recebidas de sensores externos). A seleção e os comandos devem ser associados ao identificador de cada unidade, evitando interferência entre aerogeradores.
+\subsection{Requisitos funcionais (RF)}
+Os requisitos funcionais (RF) especificam as operações esperadas de aquisição, processamento, controle e supervisão. Os três modos de operação considerados são: automático (opera com referências locais), manual (opera com os ângulos definidos pelo operador) e externo (opera com referências climáticas recebidas de sensores externos). A seleção e os comandos devem ser associados ao identificador de cada unidade, evitando interferência entre aerogeradores. Os requisitos funcionais estão listados na Tabela~\ref{tab:rf}.
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Requisitos funcionais.}\label{tab:rf}
@@ -35,8 +35,8 @@ RF11 & Exibir um painel de supervisão por aerogerador. & Simular duas unidades 
 RF12 & Encaminhar comandos remotos à unidade correspondente. & Comando com ID de uma unidade não deve afetar outra.\\
 \bottomrule\end{tabularx}\end{table}
 
-\subsection{Requisitos Não Funcionais (RNF)}
-Os requisitos não funcionais estabelecem condições de qualidade relacionadas a temporização, confiabilidade, segurança e manutenção. Nesse projeto, eles são os apresentados na tabela~\ref{tab:rnf}.
+\subsection{Requisitos não funcionais (RNF)}
+Os requisitos não funcionais estabelecem condições de qualidade relacionadas a temporização, confiabilidade, segurança e manutenção. Neste projeto, eles são os apresentados na Tabela~\ref{tab:rnf}.
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Requisitos não funcionais.}\label{tab:rnf}
@@ -51,4 +51,4 @@ RNF06 & Manter módulos separados e parâmetros do sistema documentados. & Revis
 \bottomrule\end{tabularx}\end{table}
 
 \subsection{Interfaces e dados manipulados}
-O software deverá receber leituras angulares e referências de vento, além de solicitações de modo, calibração e ângulos alvos de posição. Ademais, como saídas, ele deverá produzir comandos para os atuadores, telemetria e informações apresentadas na interface de supervisão. Os dados devem manter unidades explícitas: ângulos em graus, velocidade do vento em m/s e identificação inequívoca da unidade do aerogerador. Por fim, a tecnologia de comunicação e os componentes físicos específicos serão definidos conforme a viabilidade da implementação.
+O software deverá receber leituras angulares e referências de vento, além de solicitações de modo, de calibração e de ângulos-alvo de posição. Ademais, como saídas, ele deverá produzir comandos para os atuadores, telemetria e informações apresentadas na interface de supervisão. Os dados devem manter unidades explícitas: ângulos em graus, velocidade do vento em m/s e identificação inequívoca da unidade do aerogerador. Por fim, a tecnologia de comunicação e os componentes físicos específicos serão definidos conforme a viabilidade da implementação.

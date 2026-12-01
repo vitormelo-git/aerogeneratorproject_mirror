@@ -1,4 +1,4 @@
-\section{Documentação das Falhas Observadas nos Testes}\label{sec:falhas}
+\section{Documentação das falhas observadas nos testes}\label{sec:falhas}
 
 As falhas foram classificadas em três níveis de severidade: \textbf{alta}, quando compromete a segurança ou permite atuação indevida; \textbf{média}, quando viola um requisito sem risco imediato; e \textbf{baixa}, quando afeta precisão, usabilidade ou manutenção. A Tabela~\ref{tab:falhas} resume as falhas e os casos que as revelaram.
 
@@ -39,25 +39,12 @@ F15 & Persistência e organização & Baixa & Inspeção\\
 
 \paragraph{F07 -- Valor inválido na telemetria (RNF03).} Em falha de I2C, \texttt{controle\_alinhamento} escreve $-1$ nas saídas, e esse valor é publicado e plotado como ângulo da torre.
 
-\paragraph{F08 -- Espera ativa longa (RNF01).} Um giro de $180^\circ$ executa 1024 passos com \texttt{esp\_rom\_delay\_us}, ou seja, 6,0~s sem ceder a CPU. Isso supera o tempo do Task Watchdog do ESP-IDF, configurado em \texttt{CONFIG\_ESP\_TASK\_WDT\_TIMEOUT\_S} (5~s por padrão)~\cite{espressif_wdt}, e atrasa calibração e telemetria. Deve ser confirmado na placa pelo aviso do watchdog no monitor serial.
+\paragraph{F08 -- Espera ativa longa (RNF01).} Um giro de $180^\circ$ executa 1024 passos com \texttt{esp\_rom\_delay\_us}, ou seja, 6,0~s sem ceder a CPU. Isso supera o tempo do Task Watchdog do ESP-IDF, configurado em \texttt{CONFIG\_ESP\_TASK\_WDT\_TIMEOUT\_S} (5~s por padrão)~\cite{espressif_wdt}, e atrasa a calibração e a telemetria. Esse comportamento ainda deve ser confirmado na placa pelo aviso do watchdog no monitor serial.
 
 \paragraph{F09 -- Alvo manual pendente (RF06).} Alvos recebidos fora do modo manual ficam guardados e são executados quando o operador muda para o modo 1, movendo a torre sem um novo comando.
 
-\paragraph{F10 -- Condição de corrida (RNF03).} As variáveis compartilhadas entre a tarefa MQTT e o laço principal não têm proteção: o laço pode ler o novo alvo da torre junto com o alvo antigo da pá.
-
-\paragraph{F11 -- Truncamento (RF06).} A conversão \texttt{(int)diferenca} descarta a fração do grau antes do cálculo dos passos: $19{,}998^\circ$ vira $19^\circ$, ou 108 passos em vez de 114 (erro de $\approx1^\circ$).
-
-\paragraph{F12 -- Telemetria sem ID (RNF03).} Mensagens sem \texttt{id} são repassadas e criam o card ``Aerogerador undefined''.
-
-\paragraph{F13 -- Logotipo ausente (RF11).} \texttt{index.html} referencia \texttt{angle.svg}, mas o arquivo se chama \texttt{ANGLE.svg}. Funciona no Windows, mas falha (HTTP 404) em servidores Linux.
-
-\paragraph{F14 -- Modo dessincronizado (RF11).} O seletor do painel sempre inicia em 0 e a telemetria não informa o modo. Ao recarregar a página, o operador vê um modo que pode não ser o real.
-
-\paragraph{F15 -- Persistência e organização (RNF06).} O esquema Mongoose não é usado e aponta para \texttt{"NOME\_DA\_TABELA\_EXISTENTE"}; a pasta \texttt{node\_modules} (26~MB) está versionada; o CMake compila todos os arquivos de \texttt{src/}, inclusive \texttt{.js}; e a pasta \texttt{test/} está vazia (\texttt{npm test} falha).
-
-\subsection{Correções propostas e verificação}\label{sec:correcoes}
-As correções foram implementadas em um \textit{patch} sobre o commit 74398db (Tabela~\ref{tab:correcoes}), que também adiciona ao repositório a suíte de testes deste relatório (pasta \texttt{test/}).
-
+% Tabela da Seção 11.2 declarada antes no código para ser posicionada
+% perto do ponto em que é citada, e não depois das referências.
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Correções propostas para o repositório.}\label{tab:correcoes}
 \begin{tabularx}{\columnwidth}{@{}lY@{}}\toprule
@@ -78,5 +65,20 @@ F13 & Arquivo renomeado para \texttt{public/angle.svg}.\\
 F14 & Campo \texttt{modo} na telemetria sincroniza o seletor.\\
 F15 & Histórico opcional via \texttt{MONGO\_URI}; \texttt{node\_modules} no \texttt{.gitignore}; CMake só com \texttt{*.c}; suíte de testes e \texttt{npm test}.\\
 \bottomrule\end{tabularx}\end{table}
+
+\paragraph{F10 -- Condição de corrida (RNF03).} As variáveis compartilhadas entre a tarefa MQTT e o laço principal não têm proteção: o laço pode ler o novo alvo da torre junto com o alvo antigo da pá.
+
+\paragraph{F11 -- Truncamento (RF06).} A conversão \texttt{(int)diferenca} descarta a fração do grau antes do cálculo dos passos: $19{,}998^\circ$ vira $19^\circ$, ou 108 passos em vez de 114 (erro de $\approx1^\circ$).
+
+\paragraph{F12 -- Telemetria sem ID (RNF03).} Mensagens sem \texttt{id} são repassadas e criam o card ``Aerogerador undefined''.
+
+\paragraph{F13 -- Logotipo ausente (RF11).} \texttt{index.html} referencia \texttt{angle.svg}, mas o arquivo se chama \texttt{ANGLE.svg}. Funciona no Windows, mas falha (HTTP 404) em servidores Linux.
+
+\paragraph{F14 -- Modo dessincronizado (RF11).} O seletor do painel sempre inicia em 0 e a telemetria não informa o modo. Ao recarregar a página, o operador vê um modo que pode não ser o real.
+
+\paragraph{F15 -- Persistência e organização (RNF06).} O esquema Mongoose não é usado e aponta para \texttt{"NOME\_DA\_TABELA\_EXISTENTE"}; a pasta \texttt{node\_modules} (26~MB) está versionada; o CMake compila todos os arquivos de \texttt{src/}, inclusive \texttt{.js}; e a pasta \texttt{test/} está vazia (\texttt{npm test} falha).
+
+\subsection{Correções propostas e verificação}\label{sec:correcoes}
+As correções foram implementadas em um \textit{patch} sobre o commit 74398db (Tabela~\ref{tab:correcoes}), que também adiciona ao repositório a suíte de testes deste relatório (pasta \texttt{test/}).
 
 Com o \textit{patch} aplicado, os 46 casos foram executados novamente e todos foram aprovados, além de 7 testes unitários da validação de comandos. Duas ressalvas: a verificação foi feita no computador, com \textit{stubs}, e o firmware corrigido ainda precisa ser compilado com o ESP-IDF e submetido aos testes de sistema da Tabela~\ref{tab:roteiro}; e a correção de F08 elimina a espera ativa contínua, mas o laço principal continua ocupado durante todo o giro (6~s), o que só será resolvido com a tarefa dedicada ao motor.

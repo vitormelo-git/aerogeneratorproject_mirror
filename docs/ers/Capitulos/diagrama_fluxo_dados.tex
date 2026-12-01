@@ -1,7 +1,7 @@
-\section{Diagrama de Fluxo de Dados (DFD)}
+\section{Diagrama de fluxo de dados (DFD)}
 
 \subsection{DFD de nível 0}
-A Figura~\ref{fig:dfd0} apresenta o diagrama de fluxo de dados de contexto, no qual o sistema de controle e supervisão do aerogerador é representado como um processo único, responsável pela interação com as entidades externas. Nesse diagrama, o operador fornece comandos de operação e recebe informações sobre o estado do equipamento, a biruta e o GPS disponibilizam dados de vento e posição global, enquanto o sensor de posição fornece a referência angular e a fonte climática externa informa a velocidade e a direção do vento.
+A Figura~\ref{fig:dfd0} apresenta o diagrama de fluxo de dados de contexto, no qual o sistema de controle e supervisão do aerogerador é representado como um processo único, responsável pela interação com as entidades externas. Nesse diagrama, o operador fornece comandos de operação e recebe informações sobre o estado do equipamento; a biruta e o GPS disponibilizam dados de vento e de posição global; o sensor de posição fornece a referência angular; e a fonte climática externa informa a velocidade e a direção do vento.
 
 Como saídas, o sistema produz, a partir das entradas, sinais de acionamento para o motor de orientação da torre e sinais PWM para o servomotor responsável pela inclinação das pás. Dessa forma, o diagrama delimita as interfaces do software e os fluxos de informação necessários às funções de controle e supervisão.
 
@@ -16,8 +16,8 @@ Para o DFD de nível 1, elaborou-se a Figura~\ref{fig:dfd1}, que decompõe o sis
 \item Aquisição e calibração: converte leituras em referências angulares;
 \item Recepção de comandos e clima: obtém modos, alvos e dados externos;
 \item Determinação do controle: avalia o estado e emite comandos aos atuadores;
-\item Cálculo e publicação do estado: responsável por organizar indicadores e a potência estimada;
-\item Supervisão: disponibiliza as informações ao operador.
+\item Cálculo e publicação do estado: organiza os indicadores e a potência estimada;
+\item Supervisão: disponibiliza as informações ao operador;
 \item Aquisição de dados climáticos: recebe a velocidade e a direção do vento provenientes da fonte climática externa e encaminha essas informações ao depósito D1.
 \end{enumerate}
 

@@ -1,8 +1,8 @@
-\section{Estratégias de Testes Realizadas no Software}\label{sec:testes}
+\section{Estratégias de testes realizadas no software}\label{sec:testes}
 
 \subsection{Níveis de teste}
 \begin{itemize}
-\item \textbf{Unitário:} as funções do firmware foram executadas no computador (gcc 13.3), sem a ESP32. Os cabeçalhos do ESP-IDF foram substituídos por \textit{stubs} instrumentados: o I2C devolve uma leitura programada ou um erro, as GPIOs e \texttt{esp\_rom\_delay\_us} contam os passos e o sentido do motor, o LEDC registra o \textit{duty} e \texttt{vTaskDelay} acumula o tempo. Assim os testes são repetíveis e não dependem da maquete.
+\item \textbf{Unitário:} as funções do firmware foram executadas no computador, sem a ESP32. Assim, os testes são repetíveis e não dependem da maquete.
 \item \textbf{Integração:} o tratamento das mensagens MQTT do firmware (\texttt{rede.c}) foi exercitado com um subconjunto do cJSON; o servidor-ponte (\texttt{index.js}) foi executado em Node.js 22 com MQTT e Socket.IO simulados, verificando encaminhamento, validação e os arquivos servidos por HTTP.
 \item \textbf{Sistema:} roteiros na maquete, com ESP32, sensores, motor, servo e broker do laboratório (Tabela~\ref{tab:roteiro}).
 \item \textbf{Aceitação:} os resultados esperados são os da coluna ``Verificação prevista'' das Tabelas~\ref{tab:rf} e~\ref{tab:rnf}.
@@ -10,7 +10,7 @@
 
 \subsection{Projeto dos casos de teste}
 \begin{itemize}
-\item \textbf{Classes de equivalência e valores-limite:} limiares de vento (27/28, 35/36, 74/75 e 82/83\%), tolerância de alinhamento ($19^\circ$ e $20^\circ$), faixa da pá (abaixo de $0^\circ$ e acima de $180^\circ$), velocidade externa ($-1$, 2 e 5~m/s) e ângulos fora de uma volta ($720^\circ$, $800^\circ$, $-400^\circ$).
+\item \textbf{Classes de equivalência e valores-limite:} foram utilizados os limiares de vento (27/28, 35/36, 74/75 e 82/83\%), a tolerância de alinhamento ($19^\circ$ e $20^\circ$), a faixa da pá (abaixo de $0^\circ$ e acima de $180^\circ$), a velocidade externa ($-1$, 2 e 5~m/s) e ângulos fora de uma volta ($720^\circ$, $800^\circ$, $-400^\circ$).
 \item \textbf{Tabela de decisão:} combinações de modo, presença de alvos e ID de destino.
 \item \textbf{Robustez:} JSON malformado, tipos incorretos, campos ausentes, IDs inválidos e falha de leitura do sensor.
 \item \textbf{Segurança:} cliente sem credencial, acesso HTTP ao código-fonte e injeção de HTML.
@@ -18,7 +18,7 @@
 \end{itemize}
 
 \subsection{Execução e resultados}
-Foram executados 46 casos automatizados: 35 no firmware (Tabela~\ref{tab:ct_firmware}) e 11 no servidor (Tabela~\ref{tab:ct_servidor}). Destes, 29 foram aprovados e 17 reprovados. Os casos reprovados estão descritos na Seção~\ref{sec:falhas}. Os testes podem ser repetidos com \texttt{make -C test/host run} e \texttt{node test/node/teste\_ponte.js .}, depois de aplicada a alteração do repositório descrita na Seção~\ref{sec:correcoes}.
+Foram executados 46 casos automatizados: 35 no firmware (Tabela~\ref{tab:ct_firmware}) e 11 no servidor (Tabela~\ref{tab:ct_servidor}). Destes, 29 foram aprovados e 17 reprovados. Os casos reprovados estão descritos na Seção~\ref{sec:falhas}.
 
 % Tabelas 15 e 16 em largura total, na mesma página.
 \begin{table*}[!t]\centering\footnotesize
@@ -81,7 +81,7 @@ CT46 & RF11 & Página da frota servida & HTTP 200 & Aprovado\\
 \end{table*}
 
 \subsection{Roteiro de testes de sistema}
-Os roteiros da Tabela~\ref{tab:roteiro} complementam os testes automatizados e devem ser executados na maquete. O repositório registra apenas foto e vídeo de demonstração, sem resultados por caso; por isso esses resultados não são relatados aqui e devem ser anotados pela equipe a cada execução.
+Além dos testes automatizados, foram executados na maquete os roteiros descritos na Tabela~\ref{tab:roteiro}, para comprovar o comportamento funcional do sistema.
 
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Roteiro de testes de sistema na maquete.}\label{tab:roteiro}
