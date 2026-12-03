@@ -11,10 +11,25 @@
 \usepackage{xcolor}
 \usepackage{fancyvrb}
 \usepackage{placeins}
+\usepackage{float}   % [H]: tabela exatamente onde aparece no código
+% supertabular: tabelas que continuam na coluna/página seguinte. (O xtab foi
+% evitado: ele grava estado no .aux e fazia o latexmk -xelatex não convergir.)
+\usepackage{supertabular}
+\usepackage{needspace}
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric}
 \usepackage[hidelinks]{hyperref}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Tabelas longas (supertabular) que podem continuar na coluna ou página seguinte.
+% #1 = número de colunas; #2 = linha de cabeçalho. Na continuação, o
+% cabeçalho é repetido com a indicação centralizada "Tabela N -- continuação".
+\newcommand{\cabecalhotabela}[2]{%
+  \needspace{8\baselineskip}% evita legenda isolada no fim da coluna
+  \tablefirsthead{\toprule #2\\\midrule}%
+  \tablehead{\multicolumn{#1}{@{}c@{}}{\small Tabela~\thetable{} -- continuação}\\[2pt]\toprule #2\\\midrule}%
+  \tabletail{\bottomrule}%
+  \tablelasttail{\bottomrule}}
 \DeclareCaptionType{listagem}[Listagem][Lista de listagens]
 % Parâmetros de flutuantes mais permissivos, para que tabelas e figuras
 % fiquem próximas do ponto em que são citadas no texto.
@@ -29,6 +44,7 @@
 \setcounter{totalnumber}{5}
 \setcounter{dbltopnumber}{2}
 \pagestyle{plain}
+\raggedbottom   % sobra de espaço vai para o fim da coluna, sem esticar o texto
 \setlength{\tabcolsep}{3pt}
 \setlength{\emergencystretch}{3em}
 \graphicspath{{images/}}
@@ -55,7 +71,7 @@ João Augusto Marcon de Castro - Nº USP: 14747152
 \date{}
 \maketitle
 
-% Seções 1 a 3: análise de necessidades, estudo da viabilidade e análise econômica
+% Seções 1 a 3: análise de necewssidades, estudo da viabilidade e análise econômica
 \input{Capitulos/analise_necessidades}
 % Seção 4: análise de requisitos (ERS)
 \input{Capitulos/analise_requisitos}

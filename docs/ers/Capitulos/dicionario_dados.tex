@@ -1,33 +1,7 @@
 \section{Dicionário de dados}
 
-% Tabela de largura total (ocupa as duas colunas). Fica no início do capítulo
-% para ir ao topo da página seguinte sem atrasar as Tabelas 8 e 9.
-\begin{table*}[!t]\centering\footnotesize
-\caption{Elementos de dados.}\label{tab:elementos}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}lll>{\raggedright\arraybackslash}p{2.6cm}Y}\toprule
-\textbf{Elemento} & \textbf{Tipo} & \textbf{Unid.} & \textbf{Faixa / valores} & \textbf{Origem} & \textbf{Descrição}\\\midrule
-\texttt{id} & inteiro & -- & $\geq 1$ (protótipo: 2) & firmware / painel & Identificador único da unidade (\texttt{ID\_AEROGERADOR}).\\
-\texttt{local} & texto & -- & até $\approx$120 caracteres & firmware & Localização estática da unidade (\texttt{LOCAL\_AEROGERADOR}).\\
-\texttt{torre} ($\alpha$) & real & $^\circ$ & $[0, 360)$; $-1$ em falha & MT6701 (I2C0) & Ângulo da torre/nacela descontado o offset de calibração.\\
-\texttt{biruta} ($\beta$) & real & $^\circ$ & $[0, 360)$; $-1$ em falha & MT6701 (I2C1) ou $360 - \texttt{ang}$ & Direção do vento (sensor local ou fonte externa no modo 2).\\
-\texttt{relativo} ($\theta$) & real & $^\circ$ & $(-180, 180]$ & P1.0 & Desalinhamento $\beta - \alpha$ normalizado.\\
-\texttt{pa} ($\gamma$) & inteiro & $^\circ$ & 0 a 180 & P3.0 & Posição comandada do servomotor da pá.\\
-\texttt{potencia} & real & W & 0 a 15,5 & P4.0 & Potência estimada (não medida), Eq.~\eqref{eq:potencia}.\\
-\texttt{vento\_pct} & inteiro & \% & 0 a 100 & ADC ou \texttt{vel} & Intensidade normalizada do vento.\\
-\texttt{vel} & real & m/s & saturada em 0 a 4 & fonte climática & Velocidade do vento externa.\\
-\texttt{ang} & real & $^\circ$ & qualquer real & fonte climática & Direção do vento externa.\\
-\texttt{modo\_operacao} & inteiro & -- & 0, 1 ou 2 & painel & Modo de operação.\\
-\texttt{calibrar} & inteiro & -- & 1 & painel & Pedido de zeragem dos sensores.\\
-\texttt{gerador} & real & $^\circ$ & 0 a 360 & painel & Alvo manual da torre.\\
-\texttt{helice} & real & $^\circ$ & 0 a 180 & painel & Alvo manual da pá.\\
-\texttt{offset\_torre}, \texttt{offset\_biruta} & real & $^\circ$ & $[0, 360)$ & P1.0 & Zeros de calibração (leituras brutas no instante da calibração).\\
-\texttt{raw\_angle} & inteiro & contagens & 0 a 16383 (14 bits) & MT6701 & Leitura bruta; ângulo $= \texttt{raw\_angle} \cdot 360/16384$.\\
-\texttt{vento\_raw} & inteiro & contagens & 0 a 4095 (12 bits) & ADC1 canal 6 & Potenciômetro que simula o vento nos modos 0 e 1.\\
-\texttt{duty} & inteiro & contagens & 200 a 1024 ($\approx$0,5 a 2,5~ms) & P3.0 & Ciclo de trabalho do PWM do servo (período de 8192 contagens).\\
-\texttt{status} & texto & -- & Operacional / Offline & painel da frota & Offline quando a última telemetria tem mais de 15~s.\\
-\bottomrule\end{tabularx}\end{table*}
-
 \subsection{Fluxos de dados compostos}
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 Telemetria        = id + torre + biruta + relativo + pa
                     + potencia
@@ -55,8 +29,10 @@ modo_operacao     = [0 | 1 | 2]
                     * 0 automático, 1 manual, 2 externo *
 status            = ["Operacional" | "Offline"]
 \end{Verbatim}
+\end{minipage}\par\medskip
 
 \subsection{Depósitos de dados}
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 D1 EstadoOperacional = offset_torre + offset_biruta
      + modo_operacao + comando_angulo_gerador
@@ -75,11 +51,38 @@ RegistroGrafico    = horario + torre + biruta + relativo
 RegistroHistorico  = id_placa + torre + biruta + relativo
                      + pa + potencia + timestamp
 \end{Verbatim}
+\end{minipage}\par\medskip
 
 \subsection{Elementos de dados}
 A Tabela~\ref{tab:elementos} descreve os elementos de dados primitivos, com tipo, unidade, faixa e origem. Os canais de comunicação estão na Tabela~\ref{tab:canais} e os parâmetros fixos do sistema na Tabela~\ref{tab:parametros}, o que também atende à documentação de parâmetros exigida pelo RNF06.
 
-\begin{table}[!htbp]\centering\footnotesize
+\begin{center}\scriptsize
+\cabecalhotabela{4}{\textbf{Elemento} & \textbf{Tipo, unid.} & \textbf{Faixa / valores} & \textbf{Descrição e origem}}
+\topcaption{Elementos de dados.\label{tab:elementos}}
+\begin{supertabular}{@{}P{1.75cm}P{1.05cm}P{1.5cm}P{\dimexpr\columnwidth-4.3cm-6\tabcolsep\relax}@{}}
+\texttt{id} & inteiro & $\geq 1$ (protótipo: 2) & Identificador único da unidade (\texttt{ID\_AEROGERADOR}). \textit{Origem:} firmware / painel.\\
+\texttt{local} & texto & até $\approx$120 caracteres & Localização estática da unidade (\texttt{LOCAL\_AEROGERADOR}). \textit{Origem:} firmware.\\
+\texttt{torre} ($\alpha$) & real, $^\circ$ & $[0, 360)$; $-1$ em falha & Ângulo da torre/nacela descontado o offset de calibração. \textit{Origem:} MT6701 (I2C0).\\
+\texttt{biruta} ($\beta$) & real, $^\circ$ & $[0, 360)$; $-1$ em falha & Direção do vento (sensor local ou fonte externa no modo 2). \textit{Origem:} MT6701 (I2C1) ou $360 - \texttt{ang}$.\\
+\texttt{relativo} ($\theta$) & real, $^\circ$ & $(-180, 180]$ & Desalinhamento $\beta - \alpha$ normalizado. \textit{Origem:} P1.0.\\
+\texttt{pa} ($\gamma$) & inteiro, $^\circ$ & 0 a 180 & Posição comandada do servomotor da pá. \textit{Origem:} P3.0.\\
+\texttt{potencia} & real, W & 0 a 15,5 & Potência estimada (não medida), Eq.~\eqref{eq:potencia}. \textit{Origem:} P4.0.\\
+\texttt{vento\_pct} & inteiro, \% & 0 a 100 & Intensidade normalizada do vento. \textit{Origem:} ADC ou \texttt{vel}.\\
+\texttt{vel} & real, m/s & saturada em 0 a 4 & Velocidade do vento externa. \textit{Origem:} fonte climática.\\
+\texttt{ang} & real, $^\circ$ & qualquer real & Direção do vento externa. \textit{Origem:} fonte climática.\\
+\texttt{modo\_operacao} & inteiro & 0, 1 ou 2 & Modo de operação. \textit{Origem:} painel.\\
+\texttt{calibrar} & inteiro & 1 & Pedido de zeragem dos sensores. \textit{Origem:} painel.\\
+\texttt{gerador} & real, $^\circ$ & 0 a 360 & Alvo manual da torre. \textit{Origem:} painel.\\
+\texttt{helice} & real, $^\circ$ & 0 a 180 & Alvo manual da pá. \textit{Origem:} painel.\\
+\texttt{offset\_torre}, \texttt{offset\_biruta} & real, $^\circ$ & $[0, 360)$ & Zeros de calibração (leituras brutas no instante da calibração). \textit{Origem:} P1.0.\\
+\texttt{raw\_angle} & inteiro, contagens & 0 a 16383 (14 bits) & Leitura bruta; ângulo $= \texttt{raw\_angle} \cdot 360/16384$. \textit{Origem:} MT6701.\\
+\texttt{vento\_raw} & inteiro, contagens & 0 a 4095 (12 bits) & Potenciômetro que simula o vento nos modos 0 e 1. \textit{Origem:} ADC1 canal 6.\\
+\texttt{duty} & inteiro, contagens & 200 a 1024 ($\approx$0,5 a 2,5~ms) & Ciclo de trabalho do PWM do servo (período de 8192 contagens). \textit{Origem:} P3.0.\\
+\texttt{status} & texto & Operacional / Offline & Offline quando a última telemetria tem mais de 15~s. \textit{Origem:} painel da frota.\\
+\end{supertabular}
+\end{center}
+
+\begin{table}[H]\centering\footnotesize
 \caption{Canais de comunicação.}\label{tab:canais}
 \setlength{\tabcolsep}{1pt}
 \begin{tabular}{@{}llcl@{}}\toprule
@@ -96,10 +99,10 @@ A Tabela~\ref{tab:elementos} descreve os elementos de dados primitivos, com tipo
 \texttt{enviar\_comando} & naveg.$\to$serv. & -- & PedidoPainel\\
 \bottomrule\end{tabular}\end{table}
 
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Parâmetros fixos do sistema.}\label{tab:parametros}
-\begin{tabularx}{\columnwidth}{Y>{\raggedright\arraybackslash}p{3.2cm}}\toprule
-\textbf{Parâmetro} & \textbf{Valor}\\\midrule
+\begin{center}\footnotesize
+\cabecalhotabela{2}{\textbf{Parâmetro} & \textbf{Valor}}
+\topcaption{Parâmetros fixos do sistema.\label{tab:parametros}}
+\begin{supertabular}{@{}P{\dimexpr\columnwidth-3.2cm-2\tabcolsep\relax}P{3.2cm}@{}}
 Passos por volta do motor da torre & 2048 ($\approx$5,69 passos/grau)\\
 Velocidade do motor & 5~rpm (5859~$\mu$s/passo)\\
 Tolerância do alinhamento automático & $\pm 20^\circ$\\
@@ -112,4 +115,5 @@ Intervalo de telemetria & 10~s\\
 Verificação de comunicação (frota) & 5~s; offline após 15~s\\
 Potência máxima estimada & 15,5~W\\
 Velocidade externa máxima & 4~m/s\\
-\bottomrule\end{tabularx}\end{table}
+\end{supertabular}
+\end{center}

@@ -20,11 +20,10 @@
 \subsection{Execução e resultados}
 Foram executados 46 casos automatizados: 35 no firmware (Tabela~\ref{tab:ct_firmware}) e 11 no servidor (Tabela~\ref{tab:ct_servidor}). Destes, 29 foram aprovados e 17 reprovados. Os casos reprovados estão descritos na Seção~\ref{sec:falhas}.
 
-% Tabelas 15 e 16 em largura total, na mesma página.
-\begin{table*}[!t]\centering\footnotesize
-\caption{Casos de teste do firmware (código original, commit 74398db).}\label{tab:ct_firmware}
-\begin{tabularx}{\textwidth}{@{}llYll@{}}\toprule
-\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}\\\midrule
+\begin{center}\scriptsize
+\cabecalhotabela{5}{\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}}
+\topcaption{Casos de teste do firmware (código original, commit 74398db).\label{tab:ct_firmware}}
+\begin{supertabular}{@{}P{0.7cm}P{0.9cm}P{\dimexpr\columnwidth-4.6cm-8\tabcolsep\relax}P{1.45cm}P{1.55cm}@{}}
 CT01 & RF01 & Leitura digital 8192 resulta em $180^\circ$ & 180.000 & Aprovado\\
 CT02 & RF01 & Falha de I2C sinalizada como leitura inválida & $-1$ & Aprovado\\
 CT03 & RF02 & Calibração zera torre e biruta & 0,00 / 0,00 & Aprovado\\
@@ -60,12 +59,13 @@ CT32 & RF08 & Dados climáticos armazenados & 2,0~m/s; $30{,}0^\circ$ & Aprovado
 CT33 & RNF03 & Velocidade em texto rejeitada & \texttt{vel} $= 0{,}0$ aceita & \textbf{Reprovado}\\
 CT34 & RF06 & Alvo fora do modo manual descartado & alvo pendente & \textbf{Reprovado}\\
 CT35 & RF10 & Telemetria publicada em \texttt{aerogerador} com ID & JSON com 6 campos e \texttt{"id":2} & Aprovado\\
-\bottomrule\end{tabularx}
+\end{supertabular}
+\end{center}
 
-\vspace{1.5em}
-\caption{Casos de teste do servidor-ponte (código original).}\label{tab:ct_servidor}
-\begin{tabularx}{\textwidth}{@{}llYll@{}}\toprule
-\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}\\\midrule
+\begin{center}\scriptsize
+\cabecalhotabela{5}{\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}}
+\topcaption{Casos de teste do servidor-ponte (código original).\label{tab:ct_servidor}}
+\begin{supertabular}{@{}P{0.7cm}P{0.9cm}P{\dimexpr\columnwidth-4.6cm-8\tabcolsep\relax}P{1.45cm}P{1.55cm}@{}}
 CT36 & RF10, RF11 & Telemetria repassada ao painel com ID & \texttt{id "2"} + dados & Aprovado\\
 CT37 & RF11 & Localização em cache enviada a novo cliente & ``Campus 2'' & Aprovado\\
 CT38 & RNF03 & Mensagem MQTT malformada não derruba o servidor & ignorada & Aprovado\\
@@ -77,16 +77,16 @@ CT43 & RNF05 & Cliente sem credencial não envia comandos & comando aceito & \te
 CT44 & RNF05 & Código-fonte com credenciais não servido por HTTP & HTTP 200 nos dois & \textbf{Reprovado}\\
 CT45 & RF11 & Logotipo do painel (\texttt{angle.svg}) encontrado & HTTP 404 & \textbf{Reprovado}\\
 CT46 & RF11 & Página da frota servida & HTTP 200 & Aprovado\\
-\bottomrule\end{tabularx}
-\end{table*}
+\end{supertabular}
+\end{center}
 
 \subsection{Roteiro de testes de sistema}
 Além dos testes automatizados, foram executados na maquete os roteiros descritos na Tabela~\ref{tab:roteiro}, para comprovar o comportamento funcional do sistema.
 
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Roteiro de testes de sistema na maquete.}\label{tab:roteiro}
-\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}p{1.25cm}Y@{}}\toprule
-\textbf{ID} & \textbf{Req.} & \textbf{Procedimento e critério de aceitação}\\\midrule
+\begin{center}\footnotesize
+\cabecalhotabela{3}{\textbf{ID} & \textbf{Req.} & \textbf{Procedimento e critério de aceitação}}
+\topcaption{Roteiro de testes de sistema na maquete.\label{tab:roteiro}}
+\begin{supertabular}{@{}P{0.7cm}P{1.25cm}P{\dimexpr\columnwidth-1.95cm-4\tabcolsep\relax}@{}}
 TS01 & RF05 & Girar a biruta $30^\circ$ à mão: a torre deve se alinhar e o painel mostrar $|\theta| < 20^\circ$ na telemetria seguinte.\\
 TS02 & RF07 & Levar o potenciômetro a $\approx$20, 50 e 90\%: a pá deve ir a $45^\circ$, $15^\circ$ e $90^\circ$ sem trancos.\\
 TS03 & RNF01 & Medir pelo painel o intervalo entre telemetrias: deve ser de pelo menos 10~s.\\
@@ -95,4 +95,5 @@ TS05 & RF04, RF12 & Duas placas com IDs distintos: comando para uma não altera 
 TS06 & RF08, RNF04 & Publicar \texttt{climatic} com \texttt{mosquitto\_pub}; interromper por mais de 15~s e verificar a suspensão da atuação.\\
 TS07 & RF02 & Calibrar com torre e biruta alinhadas: $\theta \approx 0^\circ$ no painel.\\
 TS08 & RNF02 & Desligar o roteador por 30~s: a unidade deve reconectar e retomar a telemetria.\\
-\bottomrule\end{tabularx}\end{table}
+\end{supertabular}
+\end{center}

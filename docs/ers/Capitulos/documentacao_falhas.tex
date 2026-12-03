@@ -2,7 +2,7 @@
 
 As falhas foram classificadas em três níveis de severidade: \textbf{alta}, quando compromete a segurança ou permite atuação indevida; \textbf{média}, quando viola um requisito sem risco imediato; e \textbf{baixa}, quando afeta precisão, usabilidade ou manutenção. A Tabela~\ref{tab:falhas} resume as falhas selecionadas e os casos que as revelaram.
 
-\begin{table}[!htb]\centering\footnotesize
+\begin{table}[H]\centering\footnotesize
 \caption{Resumo das falhas observadas.}\label{tab:falhas}
 \begin{tabularx}{\columnwidth}{@{}lYll@{}}\toprule
 \textbf{ID} & \textbf{Falha} & \textbf{Sev.} & \textbf{Evidência}\\\midrule
@@ -32,12 +32,12 @@ F07 & Telemetria sem ID aceita & Baixa & CT39\\
 \paragraph{F07 -- Telemetria sem ID (RNF03).} Mensagens sem \texttt{id} são repassadas e criam o card ``Aerogerador undefined''.
 
 \subsection{Correções propostas e verificação}\label{sec:correcoes}
-As correções implementadas para essas falgas estão expressas pela Tabela~\ref{tab:correcoes}, e foram verificadas pelos casos de teste CT33, CT34, CT39, CT43 e CT44. As falhas F01, F02 e F03 foram corrigidas com inspeção do código-fonte; as falhas F04, F05, F06 e F07 foram corrigidas com inspeção do código-fonte e execução dos casos de teste.
+As correções implementadas para essas falhas estão expressas na Tabela~\ref{tab:correcoes} e foram verificadas pelos casos de teste CT33, CT34, CT39, CT43 e CT44. As falhas F01, F02 e F03 foram corrigidas com inspeção do código-fonte; as falhas F04, F05, F06 e F07 foram corrigidas com inspeção do código-fonte e execução dos casos de teste.
 
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Correções propostas para o sistema.}\label{tab:correcoes}
-\begin{tabularx}{\columnwidth}{@{}lY@{}}\toprule
-\textbf{Falha} & \textbf{Correção}\\\midrule
+\begin{center}\footnotesize
+\cabecalhotabela{2}{\textbf{Falha} & \textbf{Correção}}
+\topcaption{Correções propostas para o sistema.\label{tab:correcoes}}
+\begin{supertabular}{@{}P{0.85cm}P{\dimexpr\columnwidth-0.85cm-2\tabcolsep\relax}@{}}
 F01 & Isolamento de credenciais fora do controle de versão, restrição do acesso público apenas aos arquivos da interface e rotação das senhas expostas.\\
 F02 & Exigência de autenticação para acesso ao servidor e à comunicação em tempo real, além da recomendação de controle de acesso e criptografia no broker.\\
 F03 & Renderização segura dos elementos na interface (evitando interpretação de código) e restrição a identificadores exclusivamente numéricos.\\
@@ -45,6 +45,7 @@ F04 & Validação rigorosa de tipos numéricos nos dados climáticos e suspensã
 F05 & Aceitação de alvos manuais restrita ao modo manual, descartando comandos pendentes ao alternar o modo de operação.\\
 F06 & Sincronização do acesso às variáveis compartilhadas entre tarefas e leitura atômica dos alvos de controle.\\
 F07 & Validação estrutural e filtragem de identificador obrigatório nas mensagens de telemetria antes do processamento.\\
-\bottomrule\end{tabularx}\end{table}
+\end{supertabular}
+\end{center}
 
 

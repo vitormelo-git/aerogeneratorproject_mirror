@@ -52,7 +52,7 @@ Tendo em vista as soluções propostas, não há restrições legais severas par
 \subsection{Custos de aquisição}
 Os custos de aquisição estão relacionados aos recursos necessários para desenvolver e testar a plataforma. Como serão desenvolvidos um software e um firmware, executado em uma ESP32, que se comunicarão entre si, esses custos estão associados à ESP32, aos sensores e aos computadores. Para o desenvolvimento inicial, podem-se utilizar linguagens e bibliotecas sem licenças comerciais obrigatórias, o que reduz os custos de aquisição, resumidos na Tabela~\ref{tab:aquisicao}.
 
-\begin{table}[!htbp]\centering\footnotesize
+\begin{table}[H]\centering\footnotesize
 \caption{Custos de aquisição previstos.}\label{tab:aquisicao}
 \begin{tabularx}{\columnwidth}{Yccl}\toprule
 \textbf{Aspecto} & \textbf{Sim} & \textbf{Não} & \textbf{Custo estimado}\\\midrule
@@ -65,7 +65,7 @@ Licenças comerciais obrigatórias & -- & X & Não previstas\\
 \subsection{Custos de iniciação}
 Os custos de iniciação referem-se à preparação do repositório, à instalação de dependências, à configuração local do servidor e a testes com dados simulados. Dessa forma, o custo relacionado a essas atividades está agregado às horas de trabalho do programador (Tabela~\ref{tab:iniciacao}) e é computado juntamente com os custos relacionados ao projeto, na Seção~\ref{sec:custos_projeto}.
 
-\begin{table}[!htbp]\centering\footnotesize
+\begin{table}[H]\centering\footnotesize
 \caption{Custos de iniciação previstos.}\label{tab:iniciacao}
 \begin{tabularx}{\columnwidth}{Ycc>{\raggedright\arraybackslash}p{2.1cm}}\toprule
 \textbf{Aspecto} & \textbf{Sim} & \textbf{Não} & \textbf{Custo estimado}\\\midrule
@@ -77,7 +77,7 @@ Treinamento introdutório dos operadores & X & -- & Incluso na documentação\\
 \subsection{Custos relacionados ao projeto}\label{sec:custos_projeto}
 Os maiores custos relacionados ao projeto compreendem o levantamento de requisitos, a construção da interface, a programação do serviço, o firmware, os testes e a documentação. Para estimar o custo econômico, utilizam-se 160 horas estimadas de trabalho e uma reserva de 32 horas (20\%), distribuídas conforme a Tabela~\ref{tab:implementacao}, o que resulta na Equação~\eqref{eq:custodesenv}.
 
-\begin{table}[!htbp]\centering\footnotesize
+\begin{table}[H]\centering\footnotesize
 \caption{Custo de implementação.}\label{tab:implementacao}
 \begin{tabularx}{\columnwidth}{Yrr}\toprule
 \textbf{Atividade} & \textbf{Horas} & \textbf{R\$ (30/h)}\\\midrule
@@ -99,7 +99,7 @@ C_{\text{desenv}} = (160 + 0{,}20 \times 160)\,\text{h} \times 30\,\text{R\$/h} 
 \subsection{Custos permanentes}
 Os custos permanentes decorrem da hospedagem, da conectividade, da energia, das correções e do suporte técnico após a implantação do sistema. Em um cenário comercial, foram considerados, apenas como hipóteses, o uso de serviço externo a R\$~40/mês e 2 horas de manutenção por mês a R\$~30/h, totalizando R\$~100/mês (Tabela~\ref{tab:mensais}).
 
-\begin{table}[!htbp]\centering\footnotesize
+\begin{table}[H]\centering\footnotesize
 \caption{Despesas mensais.}\label{tab:mensais}
 \begin{tabularx}{\columnwidth}{Yccl}\toprule
 \textbf{Aspecto} & \textbf{Sim} & \textbf{Não} & \textbf{Valor/mês}\\\midrule

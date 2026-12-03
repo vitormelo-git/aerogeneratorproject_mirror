@@ -8,7 +8,7 @@
   #2
   \end{tabular}}
 
-\begin{figure}[!htbp]\centering
+\begin{figure}[H]\centering
 \begin{tikzpicture}[
   ent/.style={draw, thick, inner sep=2pt, font=\scriptsize},
   rel/.style={draw, diamond, aspect=2, inner sep=0.5pt, font=\scriptsize\itshape},
@@ -53,5 +53,5 @@
 \caption{Diagrama entidade-relacionamento proposto.}\label{fig:der}
 \end{figure}
 
-As entidades do sistema desenvolvido relacionam-se umas com as outras conforme a Figura~\ref{fig:der}, elaborada em notação de Chen~\cite{chen1976}. Entre as entidades, o aerogerador é uma unidade física e o centro do modelo; a leitura de telemetria é cada pacote de medições enviado a cada 10~s, com data e hora. Além disso, cada comando é uma ordem enviada pelo painel, registrada com o seu resultado. Já o operador é quem usa o painel, com o perfil associado a ele. Por fim, a fonte climática é a origem dos dados externos de vento, e o dado climático é cada medição recebida dela.
+As entidades do sistema desenvolvido relacionam-se umas com as outras conforme a Figura~\ref{fig:der}, elaborada em notação de Chen. Entre as entidades, o aerogerador é uma unidade física e o centro do modelo; a leitura de telemetria é cada pacote de medições enviado a cada 10~s, com data e hora. Além disso, cada comando é uma ordem enviada pelo painel, registrada com o seu resultado. Já o operador é quem usa o painel, com o perfil associado a ele. Por fim, a fonte climática é a origem dos dados externos de vento, e o dado climático é cada medição recebida dela.
 

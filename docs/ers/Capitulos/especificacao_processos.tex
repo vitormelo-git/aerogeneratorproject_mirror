@@ -1,10 +1,11 @@
 \section{Especificação de processos}
 
-Cada processo do DFD de nível 1 (Figura~\ref{fig:dfd1}) é especificado a seguir com suas entradas, suas saídas e a lógica descrita em português estruturado~\cite{pressman}.
+Cada processo do DFD de nível 1 (Figura~\ref{fig:dfd1}) é especificado a seguir com suas entradas, suas saídas e a lógica descrita em português estruturado.
 
 \subsection{P1.0 -- Aquisição e calibração}
 \textbf{Entradas:} LeituraSensor (torre e biruta), \texttt{flag\_calibrar}, \texttt{ang} (modo 2). \textbf{Saídas:} \texttt{torre}, \texttt{biruta}, \texttt{relativo}; offsets em D1.
 
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 PARA cada sensor s em \{torre (I2C0), biruta (I2C1)\}:
   ler 2 bytes do registrador 0x03 do MT6701
@@ -21,10 +22,12 @@ SE calibrar ENTÃO
   SE ambas válidas ENTÃO offsets \ensuremath{\leftarrow} leituras brutas
   SENÃO manter offsets anteriores e registrar erro
 \end{Verbatim}
+\end{minipage}\par\medskip
 
 \subsection{P2.0 -- Recepção de comandos}
 \textbf{Entradas:} Comando. \textbf{Saídas:} \texttt{modo\_operacao}, \texttt{flag\_calibrar}, alvos manuais em D1.
 
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 AO CONECTAR AO BROKER:
   assinar aerogerador/comandos, aerogerador/controle
@@ -37,20 +40,24 @@ AO RECEBER mensagem em aerogerador/comandos ou /controle:
   SE existem gerador e helice ENTÃO
      alvos \ensuremath{\leftarrow} (gerador, helice); novo_comando \ensuremath{\leftarrow} verdadeiro
 \end{Verbatim}
+\end{minipage}\par\medskip
 
 \subsection{P6.0 -- Aquisição de dados climáticos}
 \textbf{Entradas:} DadosClimaticos. \textbf{Saídas:} \texttt{velocidade\_externa} e \texttt{angulo\_externo} em D1.
 
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 AO RECEBER mensagem em climatic:
   interpretar JSON; SE inválido ENTÃO descartar
   SE existe vel ENTÃO velocidade_externa \ensuremath{\leftarrow} vel
   SE existe ang ENTÃO angulo_externo \ensuremath{\leftarrow} ang
 \end{Verbatim}
+\end{minipage}\par\medskip
 
 \subsection{P3.0 -- Determinação do controle}
 \textbf{Entradas:} \texttt{relativo}, modo, alvos, \texttt{vento\_pct}. \textbf{Saídas:} ComandoMotor e SinalPWM.
 
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 REPETIR a cada 10 ms:
   SE flag_calibrar ENTÃO executar calibração (P1.0)
@@ -68,10 +75,11 @@ REPETIR a cada 10 ms:
        \ensuremath{\gamma}_alvo \ensuremath{\leftarrow} Tabela \ref{tab:inclinacao_pa}
        SE \ensuremath{\gamma}_alvo \ensuremath{\neq} \ensuremath{\gamma} ENTÃO mover pá em 50 passos de 20 ms
 \end{Verbatim}
+\end{minipage}\par\medskip
 
 A regra de inclinação da pá é dada pela tabela de decisão da Tabela~\ref{tab:inclinacao_pa}; as faixas intermediárias mantêm a posição anterior e funcionam como histerese, evitando oscilação do servo quando o vento fica perto de um limiar.
 
-\begin{table}[!htbp]\centering\footnotesize
+\begin{table}[H]\centering\footnotesize
 \caption{Tabela de decisão da inclinação da pá.}\label{tab:inclinacao_pa}
 \begin{tabularx}{\columnwidth}{@{}lcY@{}}\toprule
 \textbf{Vento (\%)} & \textbf{$\gamma$ alvo} & \textbf{Justificativa}\\\midrule
@@ -96,6 +104,7 @@ P = 15{,}5 \cdot \left(\tfrac{v_{\%}}{100}\right)^{3} \cdot \eta(\gamma) \cdot \
 \end{cases}
 \end{equation}
 
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 A cada ciclo: calcular P (Eq. \ref{eq:potencia}) com v%, \ensuremath{\gamma} e \ensuremath{\theta} atuais
 SE passaram \ensuremath{\geq} 10 s desde o último envio ENTÃO
@@ -106,10 +115,12 @@ Servidor-ponte:
      emitir localizacao
   AO CONECTAR navegador ENTÃO reenviar locais de D2
 \end{Verbatim}
+\end{minipage}\par\medskip
 
 \subsection{P5.0 -- Supervisão}
 \textbf{Entradas:} EventoTelemetria, EventoLocalizacao e ações do operador. \textbf{Saídas:} telas e PedidoPainel.
 
+\noindent\begin{minipage}{\columnwidth}
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize,commandchars=\\\{\}]
 Frota:
   AO RECEBER telemetria(id): criar card se novo;
@@ -127,3 +138,4 @@ Painel(id):
 Servidor: AO RECEBER enviar_comando ENTÃO
   acrescentar id e publicar em aerogerador/comandos
 \end{Verbatim}
+\end{minipage}\par\medskip

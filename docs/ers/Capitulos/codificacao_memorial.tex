@@ -3,10 +3,10 @@
 \subsection{Organização do código}
 O firmware é realizado em C sobre o ESP-IDF (FreeRTOS), compilado pelo PlatformIO para a placa \texttt{esp32doit-devkit-v1}; o sistema supervisório usa Node.js com Express 5, Socket.IO 4, mqtt.js 5 e Mongoose 9, e as páginas usam HTML, CSS e JavaScript com Chart.js. A comunicação passa pelo broker MQTT. Assim tem-se a Tabela~\ref{tab:arquivos}, que relaciona cada arquivo ao processo do DFD que implementa.
 
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Arquivos do repositório e processos do DFD.}\label{tab:arquivos}
-\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm}Yl@{}}\toprule
-\textbf{Arquivo} & \textbf{Responsabilidade} & \textbf{DFD}\\\midrule
+\begin{center}\footnotesize
+\cabecalhotabela{3}{\textbf{Arquivo} & \textbf{Responsabilidade} & \textbf{DFD}}
+\topcaption{Arquivos do repositório e processos do DFD.\label{tab:arquivos}}
+\begin{supertabular}{@{}P{2.7cm}P{\dimexpr\columnwidth-4.0cm-4\tabcolsep\relax}P{1.3cm}@{}}
 \texttt{src/main.c} & Laço principal (10~ms), modos e telemetria & P3, P4\\
 \texttt{sensor\_angulo.c/.h} & I2C/MT6701, calibração, $\theta$, motor de passo & P1, P3\\
 \texttt{controle\_pa.c/.h} & ADC do vento, servo (LEDC), potência & P3, P4\\
@@ -16,12 +16,13 @@ O firmware é realizado em C sobre o ESP-IDF (FreeRTOS), compilado pelo Platform
 \texttt{index.html} & Painel da unidade: valores, gráficos, comandos & P5\\
 \texttt{src/models/}\newline\texttt{aerogerador.js} & Esquema de histórico (não usado) & D2\\
 \texttt{platformio.ini}, \texttt{CMakeLists.txt} & Placa, framework e build & --\\
-\bottomrule\end{tabularx}\end{table}
+\end{supertabular}
+\end{center}
 
 \subsection{Mapa de hardware}
 A Tabela~\ref{tab:hardware} lista os periféricos da ESP32 usados pela maquete e os pinos de cada ligação.
 
-\begin{table}[!htbp]\centering\footnotesize
+\begin{table}[H]\centering\footnotesize
 \caption{Ligações da maquete à ESP32.}\label{tab:hardware}
 \begin{tabularx}{\columnwidth}{@{}Yll@{}}\toprule
 \textbf{Função} & \textbf{Periférico} & \textbf{Pinos}\\\midrule
@@ -42,7 +43,7 @@ Potenciômetro (vento) & ADC1 canal 6 & 34\\
 
 A Listagem~\ref{lst:theta} mostra o cálculo do desalinhamento, base dos RF03 e RF05.
 
-\begin{listagem}[!htbp]
+\begin{listagem}[H]
 \begin{Verbatim}[frame=single,rulecolor=\color{gray},fontsize=\scriptsize]
 float obter_theta_relativo(void) {
     float torre = obter_angulo_torre_atual();
