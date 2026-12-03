@@ -1,6 +1,14 @@
 \documentclass[10pt,a4paper,twocolumn]{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
+% Codificação de fontes conforme o motor: o VS Code compila com XeLaTeX
+% (latexmk -xelatex), que precisa do fontspec; com fontenc T1 o "º" saía
+% como "ž". O pdfLaTeX continua usando inputenc/fontenc.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+\else
+  \usepackage{fontspec}
+\fi
 \usepackage[brazilian]{babel}
 \usepackage[a4paper,total={170mm,257mm},left=20mm,top=20mm]{geometry}
 \usepackage{graphicx,lmodern,microtype,indentfirst}

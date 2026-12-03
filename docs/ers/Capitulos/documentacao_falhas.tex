@@ -17,7 +17,7 @@ F07 & Telemetria sem ID aceita & Baixa & CT39\\
 
 \subsection{Descrição das falhas}
 
-\paragraph{F01 -- Credenciais expostas (RNF05).} As senhas do Wi-Fi e do broker estão escritas em \texttt{rede.c} e \texttt{index.js}, versionadas em repositório público. Além disso, \texttt{express.static(\_\_dirname)} publica toda a pasta do projeto: \texttt{/index.js} e \texttt{/src/rede\_comunicacao/rede.c} são baixados pelo navegador com HTTP 200.
+\paragraph{F01 -- Credenciais expostas (RNF05).} As senhas do Wi-Fi e do broker estão escritas em \texttt{rede.c} e \texttt{index.js}, versionadas em repositório público.
 
 \paragraph{F02 -- Comandos sem autenticação (RNF05).} Qualquer cliente que abra o painel ou se conecte ao Socket.IO pode trocar o modo, calibrar e mover os atuadores de qualquer unidade.
 
