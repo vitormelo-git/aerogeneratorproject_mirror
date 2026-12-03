@@ -18,7 +18,7 @@
 \end{itemize}
 
 \subsection{Execução e resultados}
-Foram executados 46 casos automatizados: 35 no firmware (Tabela~\ref{tab:ct_firmware}) e 11 no servidor (Tabela~\ref{tab:ct_servidor}). Destes, 29 foram aprovados e 17 reprovados. Os casos reprovados estão descritos na Seção~\ref{sec:falhas}.
+Foram executados 46 casos automatizados: 35 no firmware (Tabela~\ref{tab:ct_firmware}) e 11 no servidor (Tabela~\ref{tab:ct_servidor}). Destes, 41 foram aprovados e 5 reprovados. Os casos reprovados estão descritos na Seção~\ref{sec:falhas}.
 
 \begin{center}\scriptsize
 \cabecalhotabela{5}{\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}}
@@ -33,7 +33,7 @@ CT06 & RF03 & Torre $10^\circ$, biruta $350^\circ$: $\theta = -20^\circ$ & $-20{
 CT07 & RF05 & $\theta = 19^\circ$: não atua & 0 passos & Aprovado\\
 CT08 & RF05 & $\theta = +20^\circ$: $113\pm1$ passos horários & 113 passos & Aprovado\\
 CT09 & RF05 & $\theta = -20^\circ$: $113\pm1$ passos anti-horários & $-113$ passos & Aprovado\\
-CT10 & RF06 & Manual $350^\circ \to 10^\circ$: $+20^\circ$ ($113\pm1$ passos) & 108 passos & \textbf{Reprovado}\\
+CT10 & RF06 & Manual $350^\circ \to 10^\circ$: $+20^\circ$ ($113\pm1$ passos) & 113 passos & Aprovado\\
 CT11 & RF06 & Alvo dentro da tolerância de $2^\circ$: não move & 0 passos & Aprovado\\
 CT12 & RF06 & Pá limitada a $180^\circ$ & $180^\circ$, duty 1024 & Aprovado\\
 CT13 & RF06 & Pá limitada a $0^\circ$ & $0^\circ$, duty 200 & Aprovado\\
@@ -43,17 +43,17 @@ CT16 & RF07 & Histerese: 30\% mantém a posição & $90^\circ$ & Aprovado\\
 CT17 & RF08 & 2~m/s e $30^\circ$: 50\% e $330^\circ$ & 50\% / $330{,}0^\circ$ & Aprovado\\
 CT18 & RF08 & Saturação: 5~m/s$\to$100\%; $-1$~m/s$\to$0\% & 100\% / 0\% & Aprovado\\
 CT19 & RF09 & Potência 0 sem vento; 15,5 com $v = 1$, $\gamma = 15^\circ$, $\theta = 0$ & 0,00 / 15,50~W & Aprovado\\
-CT20 & RNF03 & \texttt{ang} $= 800$ normalizado em $[0, 360)$ & $-80{,}0^\circ$ & \textbf{Reprovado}\\
-CT21 & RNF03 & \texttt{ang} $= -400$ normalizado em $[0, 360)$ & $400{,}0^\circ$ & \textbf{Reprovado}\\
-CT22 & RNF03 & Alvo manual $720^\circ$ com torre em $0^\circ$: não gira & 2048 passos & \textbf{Reprovado}\\
-CT23 & RNF03 & Falha de sensor não publica valor inválido & torre $= -1{,}0$ publicada & \textbf{Reprovado}\\
-CT24 & RNF01 & Espera ativa contínua menor que 5~s & 6,00~s contínuos & \textbf{Reprovado}\\
+CT20 & RNF03 & \texttt{ang} $= 800$ normalizado em $[0, 360)$ & $80{,}0^\circ$ & Aprovado\\
+CT21 & RNF03 & \texttt{ang} $= -400$ normalizado em $[0, 360)$ & $320{,}0^\circ$ & Aprovado\\
+CT22 & RNF03 & Alvo manual $720^\circ$ com torre em $0^\circ$: não gira & 0 passos & Aprovado\\
+CT23 & RNF03 & Falha de sensor não publica valor inválido & último valor válido mantido & Aprovado\\
+CT24 & RNF01 & Espera ativa contínua menor que 5~s & 0,37~s contínuos & Aprovado\\
 CT25 & RF04, RF12 & Comando para outro ID ignorado & modo inalterado (1) & Aprovado\\
 CT26 & RF02 & Pedido de calibração aciona a flag & flag ativada & Aprovado\\
 CT27 & RF06 & Alvos manuais recebidos & 45,5 / $15{,}0^\circ$ & Aprovado\\
-CT28 & RNF03 & Modo 7 rejeitado & modo $= 7$ aceito & \textbf{Reprovado}\\
-CT29 & RNF03 & Modo em texto (\texttt{"abc"}) rejeitado & modo $= 0$ aceito & \textbf{Reprovado}\\
-CT30 & RNF03 & Alvo de torre $10^9$ rejeitado & alvo $10^9$ aceito & \textbf{Reprovado}\\
+CT28 & RNF03 & Modo 7 rejeitado & modo inalterado & Aprovado\\
+CT29 & RNF03 & Modo em texto (\texttt{"abc"}) rejeitado & modo inalterado & Aprovado\\
+CT30 & RNF03 & Alvo de torre $10^9$ rejeitado & alvo rejeitado & Aprovado\\
 CT31 & RNF03 & JSON malformado ignorado & ignorado & Aprovado\\
 CT32 & RF08 & Dados climáticos armazenados & 2,0~m/s; $30{,}0^\circ$ & Aprovado\\
 CT33 & RNF03 & Velocidade em texto rejeitada & \texttt{vel} $= 0{,}0$ aceita & \textbf{Reprovado}\\
@@ -71,11 +71,11 @@ CT37 & RF11 & Localização em cache enviada a novo cliente & ``Campus 2'' & Apr
 CT38 & RNF03 & Mensagem MQTT malformada não derruba o servidor & ignorada & Aprovado\\
 CT39 & RNF03 & Telemetria sem ID descartada & repassada (\texttt{id undefined}) & \textbf{Reprovado}\\
 CT40 & RF12 & Comando válido publicado com ID de destino & \texttt{id: 2} + campos & Aprovado\\
-CT41 & RNF03 & Comando com modo 7 bloqueado & publicado ao broker & \textbf{Reprovado}\\
-CT42 & RNF03 & Comando com ID inválido bloqueado & publicado com \texttt{id: null} & \textbf{Reprovado}\\
+CT41 & RNF03 & Comando com modo 7 bloqueado & bloqueado & Aprovado\\
+CT42 & RNF03 & Comando com ID inválido bloqueado & bloqueado & Aprovado\\
 CT43 & RNF05 & Cliente sem credencial não envia comandos & comando aceito & \textbf{Reprovado}\\
 CT44 & RNF05 & Código-fonte com credenciais não servido por HTTP & HTTP 200 nos dois & \textbf{Reprovado}\\
-CT45 & RF11 & Logotipo do painel (\texttt{angle.svg}) encontrado & HTTP 404 & \textbf{Reprovado}\\
+CT45 & RF11 & Logotipo do painel (\texttt{angle.svg}) encontrado & HTTP 200 & Aprovado\\
 CT46 & RF11 & Página da frota servida & HTTP 200 & Aprovado\\
 \end{supertabular}
 \end{center}
