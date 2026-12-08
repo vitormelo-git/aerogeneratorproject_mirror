@@ -2,7 +2,7 @@
 
 \subsection{Níveis de teste}
 \begin{itemize}
-\item \textbf{Unitário:} as funções do firmware foram executadas no computador, sem a ESP32. Assim, os testes são repetíveis e não dependem da maquete.
+\item \textbf{Unitário:} as funções do firmware foram executadas no computador, sem a ESP32, substituindo as bibliotecas do ESP-IDF por versões simuladas (stubs) que imitam o I2C, o motor, o ADC e o PWM. Assim, os testes são repetíveis e não dependem da maquete.
 \item \textbf{Integração:} o tratamento das mensagens MQTT do firmware (\texttt{rede.c}) foi exercitado com um subconjunto do cJSON; o servidor-ponte (\texttt{index.js}) foi executado em Node.js 22 com MQTT e Socket.IO simulados, verificando encaminhamento, validação e os arquivos servidos por HTTP.
 \item \textbf{Sistema:} roteiros na maquete, com ESP32, sensores, motor, servo e broker do laboratório (Tabela~\ref{tab:roteiro}).
 \item \textbf{Aceitação:} os resultados esperados são os da coluna ``Verificação prevista'' das Tabelas~\ref{tab:rf} e~\ref{tab:rnf}.
@@ -22,9 +22,9 @@ Foram executados 46 casos automatizados: 35 no firmware (Tabela~\ref{tab:ct_firm
 
 \begin{center}\scriptsize
 \cabecalhotabela{5}{\textbf{Caso} & \textbf{Req.} & \textbf{Entrada e resultado esperado} & \textbf{Obtido} & \textbf{Resultado}}
-\topcaption{Casos de teste do firmware (código original, commit 74398db).\label{tab:ct_firmware}}
+\topcaption{Casos de teste do firmware.\label{tab:ct_firmware}}
 \begin{supertabular}{@{}P{0.7cm}P{0.9cm}P{\dimexpr\columnwidth-4.6cm-8\tabcolsep\relax}P{1.45cm}P{1.55cm}@{}}
-CT01 & RF01 & Leitura digital 8192 resulta em $180^\circ$ & 180.000 & Aprovado\\
+CT01 & RF01 & Leitura digital 8192 resulta em $180^\circ$ & 180,0 & Aprovado\\
 CT02 & RF01 & Falha de I2C sinalizada como leitura inválida & $-1$ & Aprovado\\
 CT03 & RF02 & Calibração zera torre e biruta & 0,00 / 0,00 & Aprovado\\
 CT04 & RF02 & Falha na calibração preserva os offsets & 0,00 (offset mantido) & Aprovado\\

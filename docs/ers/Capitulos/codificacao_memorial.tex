@@ -1,7 +1,7 @@
 \section{Codificação e Memorial de Procedimentos}\label{sec:codificacao}
 
 \subsection{Organização do código}
-O firmware é realizado em C sobre o ESP-IDF (FreeRTOS), compilado pelo PlatformIO para a placa \texttt{esp32doit-devkit-v1}; o sistema supervisório usa Node.js com Express 5, Socket.IO 4, mqtt.js 5 e Mongoose 9, e as páginas usam HTML, CSS e JavaScript com Chart.js. A comunicação passa pelo broker MQTT. Assim tem-se a Tabela~\ref{tab:arquivos}, que relaciona cada arquivo ao processo do DFD que implementa.
+O firmware é escrito em C sobre o ESP-IDF (FreeRTOS), compilado pelo PlatformIO para a placa \texttt{esp32doit-devkit-v1}; o sistema supervisório usa Node.js com Express 5, Socket.IO 4, mqtt.js 5 e Mongoose 9, e as páginas usam HTML, CSS e JavaScript com Chart.js. A comunicação passa pelo broker MQTT. Assim, tem-se a Tabela~\ref{tab:arquivos}, que relaciona cada arquivo ao processo do DFD que implementa.
 
 \begin{center}\footnotesize
 \cabecalhotabela{3}{\textbf{Arquivo} & \textbf{Responsabilidade} & \textbf{DFD}}
@@ -56,7 +56,7 @@ float obter_theta_relativo(void) {
     return theta_relativo;
 }
 \end{Verbatim}
-\caption{Cálculo de $\theta$ (\texttt{sensor\_angulo.c}).}\label{lst:theta}
+\caption{Cálculo de $\theta$.}\label{lst:theta}
 \end{listagem}
 
 
