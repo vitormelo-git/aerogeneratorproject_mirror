@@ -35,9 +35,9 @@ Potenciômetro (vento) & ADC1 canal 6 & 34\\
 
 \subsection{Ciclo de execução do firmware}
 \begin{enumerate}
-\item \textbf{Inicialização:} configura-se os pinos de entrada e saída do motor, os barramentos I2C, o ADC do potenciômetro e o PWM do servo; conectando ao Wi-Fi em modo estação, com reconexão automática e iniciando o cliente MQTT.
-\item \textbf{Laço principal (10~ms):} executa a cada 10 ms calibração pendente; calcula $\theta$; atualiza a potência; age conforme o modo (P3.0); publica a telemetria .
-\item \textbf{Atuação:} os movimentos são limitados ao passo do motor, girando a uma velociadade máxima de 10~rpm, cerca de 11,72~ms por passo, de modo que um giro de $180^\circ$ ocupa cerca de 3~s; Além disso, cada mudança da pá dura 1~s e tem angulação pré-definida e constante.
+\item \textbf{Inicialização:} configuram-se os pinos de entrada e saída do motor, os barramentos I2C, o ADC do potenciômetro e o PWM do servo; conectando ao Wi-Fi em modo estação, com reconexão automática e iniciando o cliente MQTT.
+\item \textbf{Laço principal (10~ms):} executa a cada 10 ms calibração pendente; calcula $\theta$; atualiza a potência; age conforme o modo (P3.0); publica a telemetria quando se passaram os 10 ms.
+\item \textbf{Atuação:} os movimentos são limitados ao passo do motor, girando a uma velocidade máxima de 10~rpm, cerca de 11,72~ms por passo, de modo que um giro de $180^\circ$ ocupa cerca de 3~s; Além disso, cada mudança da pá dura 1~s e tem angulação pré-definida e constante.
 \item \textbf{Recepção:} as mensagens MQTT são recebidas e gerenciadas na tarefa do cliente MQTT, que altera variáveis globais lidas pelo laço principal, que por consequência realiza o controle manual do projeto.
 \end{enumerate}
 
@@ -63,7 +63,7 @@ float obter_theta_relativo(void) {
 \subsection{Memorial de operação}
 \begin{itemize}
 \item \textbf{Calibração:} alinhar fisicamente torre e biruta à referência, clicar em ``Calibrar Posição Zero'' e confirmar. O monitor serial mostra ``[CALIBRACAO] Novos Zeros!''; em caso de falha de leitura, os offsets anteriores são mantidos.
-\item \textbf{Troca de modo:} usar o seletor do painel; o comando enviado contém apenas \texttt{modo\_operacao}, podendo ser manual, automático ou via log de dados de estações climáticas.
+\item \textbf{Troca de modo:} usar o seletor do painel; o comando enviado contém apenas \texttt{modo\_operacao}, podendo ser manual, automático ou externo, que opera com dados climáticos recebidos em tempo real por um tópico.
 \item \textbf{Operação manual:} selecionar o modo 1, informar $\alpha$ (torre) e $\gamma$ (pá) e enviar. O painel bloqueia o envio fora do modo manual.
 \item \textbf{Operação externa:} selecionar o modo 2. A unidade passa a usar \texttt{vel} e \texttt{ang} do tópico \texttt{climatic} no lugar do potenciômetro e da biruta.
 \item \textbf{Nova unidade:} gravar o firmware com \texttt{ID\_AEROGERADOR} e \texttt{LOCAL\_AEROGERADOR} exclusivos; o card surge sozinho na frota.

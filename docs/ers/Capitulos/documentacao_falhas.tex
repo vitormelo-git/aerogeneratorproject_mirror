@@ -17,7 +17,7 @@ F07 & Telemetria sem ID aceita & Baixa & CT39\\
 
 \subsection{Descrição das falhas}
 
-\paragraph{F01 -- Credenciais expostas (RNF05).} As senhas do Wi-Fi e do broker estão escritas em \texttt{rede.c} e \texttt{index.js}, versionadas em repositório público, logo podem ser baixados pelo navegador.
+\paragraph{F01 -- Credenciais expostas (RNF05).} As senhas do Wi-Fi e do broker estão escritas em \texttt{rede.c} e \texttt{index.js}, versionadas em repositório público, logo podem ser baixadas pelo navegador.
 
 \paragraph{F02 -- Comandos sem autenticação (RNF05).} Qualquer cliente que abra o painel ou se conecte ao Socket.IO pode trocar o modo, calibrar e mover os atuadores de qualquer unidade.
 
@@ -32,8 +32,7 @@ F07 & Telemetria sem ID aceita & Baixa & CT39\\
 \paragraph{F07 -- Telemetria sem ID (RNF03).} Mensagens sem \texttt{id} são repassadas e criam o card ``Aerogerador undefined''.
 
 \subsection{Correções propostas e verificação}\label{sec:correcoes}
-As correções implementadas para essas falhas estão expressas na Tabela~\ref{tab:correcoes} e foram verificadas pelos casos de teste CT33, CT34, CT39, CT43 e CT44. As falhas F01, F02 e F03 foram corrigidas com inspeção do código-fonte; as falhas F04, F05, F06 e F07 foram corrigidas com inspeção do código-fonte e execução dos casos de teste.
-
+As correções propostas para essas falhas estão expressas na Tabela~\ref{tab:correcoes}. Depois de implementadas, devem ser verificadas pela reexecução dos casos CT33, CT34, CT39, CT43 e CT44 e, para F03 e F06, por inspeção de código.
 \begin{center}\footnotesize
 \cabecalhotabela{2}{\textbf{Falha} & \textbf{Correção}}
 \topcaption{Correções propostas para o sistema.\label{tab:correcoes}}
